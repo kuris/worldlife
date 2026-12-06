@@ -42,18 +42,8 @@ export function installCharacterManager(game, { pedestrians, traffic } = {}) {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch {}
   }
 
-  function applyRoleTint(roleId) {
-    const role = CHARACTER_ROLES.find(r => r.id === roleId) || CHARACTER_ROLES[0];
-    // Apply subtle tint to non-skin avatar materials if present
-    game.player.traverse(node => {
-      if (!node.isMesh || !node.material) return;
-      const mats = Array.isArray(node.material) ? node.material : [node.material];
-      for (const mat of mats) {
-        if (mat.color && /jacket|hood|shirt|torso|cloth|top|body/i.test(node.name + ' ' + (mat.name || ''))) {
-          mat.color.set(role.tint);
-        }
-      }
-    });
+  function applyRoleTint() {
+    // Preserve original Quaternius character textures without darkening the mesh.
   }
 
   function syncDensity() {

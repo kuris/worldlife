@@ -15,7 +15,7 @@ function createRng(seed = 771030) {
 }
 
 const ROLES = [
-  { id: 'student', label: '학원생', model: 'M_Casual_Hoodie.glb.gz', anims: 'm', speed: 1.55, dialogues: ['오늘 수학 학원 숙제가 많아서 빨리 가야 해요.', '은행사거리 쪽에 스터디카페가 새로 생겼대요.'] },
+  { id: 'student', label: '학원생', model: 'M_Casual_2.glb.gz', anims: 'm', speed: 1.55, dialogues: ['오늘 수학 학원 숙제가 많아서 빨리 가야 해요.', '은행사거리 쪽에 스터디카페가 새로 생겼대요.'] },
   { id: 'worker_m', label: '직장인', model: 'M_Suit.glb.gz', anims: 'm', speed: 1.6, dialogues: ['퇴근길에 동네 마트 들렀다 가는 길이에요.', '오늘 바람이 제법 선선하네요.'] },
   { id: 'worker_w', label: '직장인', model: 'W_Suit.glb.gz', anims: 'w', speed: 1.55, dialogues: ['저녁 시간이라 학원가 쪽에 사람이 많네요.', '버스 정류장이 가까워서 편해요.'] },
   { id: 'resident_w', label: '동네 주민', model: 'W_Casual.glb.gz', anims: 'w', speed: 1.3, dialogues: ['진로대림아파트 앞 산책로가 걷기 좋아요.', '중계동은 학원가가 가까워서 저녁에도 활기가 있어요.'] },
