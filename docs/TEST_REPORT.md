@@ -3,6 +3,7 @@
 ## HakoniwaCity 기반 기준 화면
 
 - `npm test` 21개(`tests/phone-booth.test.mjs` 포함)와 `npm run build`가 통과했다.
+- M4 Metal Chrome 최종 검증에서 초기 디버그 UI 숨김(`panelHiddenByDefault: true`), NPC/주차 차량 탑승(`boardedTraffic: true`), 상가 실내 미니맵 유지(`minimapStayedOutdoor: true`), `1900`년 시대 전환(현대 차량 숨김 `traffic1900: 0`, 초가지붕·말·마차·황소·옛 간판)을 확인했으며 콘솔 오류는 0건이었다. 캡처는 `48-hakoniwa-clean-hud.png`, `49-hakoniwa-era-1900.png`다.
 - M4 Metal Chrome에서 상가 출입문 21곳 배치, `[E] 들어가기`, 3D 매장 실내 이동·점원 대화·진열대 조사·`밖으로 나가기` 복귀를 확인했으며 콘솔 오류는 0건이었다. 캡처는 `47-hakoniwa-shop-interior.png`다.
 - M4 Metal Chrome에서 시대전환 시나리오 `1988년의 전화` 5단계(공중전화 접근 → `1988` 시간여행 → 1988년 한정 단서 조사 → `2026` 복귀 → 은행사거리 도착 완료)를 완주했으며 콘솔 오류는 0건이었다. 캡처는 `45-hakoniwa-1988-clue.png`, `46-hakoniwa-1988-complete.png`다.
 - M4 Metal Chrome 검증에서 3D 공중전화박스 배치·`[E] 수화기 들기 확인`·숫자 키패드 `1988` 입력·시간여행 후 위치 유지(`positionPreserved: true`)·미지원 연도(`2050`) 안내·`2026` 복귀를 확인했으며 콘솔 오류는 0건이었다. 캡처는 `43-hakoniwa-phone-booth.png`, `44-hakoniwa-phone-ui.png`다.

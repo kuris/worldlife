@@ -302,6 +302,7 @@ export function createShopInteriorSystem(game, { eraEngine, onAudioCue } = {}) {
     enterShop,
     exitShop,
     isInside: () => Boolean(inside),
+    getOutdoorPosition: () => outdoorReturn ? { ...outdoorReturn } : null,
     getDoors: () => doors,
     getInteractables
   };

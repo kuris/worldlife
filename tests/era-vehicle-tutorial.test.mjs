@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { stepVehiclePhysics } from '../hakoniwa/vehicle-physics.js';
 
-test('era presets 2026, 1988, 1995 follow seoul-life-era-v1 schema', () => {
-  for (const year of ['2026', '1988', '1995']) {
+test('era presets 2026, 1988, 1995, 1900 follow seoul-life-era-v1 schema', () => {
+  for (const year of ['2026', '1988', '1995', '1900']) {
     const era = JSON.parse(fs.readFileSync(new URL(`../eras/${year}/era.json`, import.meta.url), 'utf8'));
     assert.equal(era.format, 'seoul-life-era-v1');
     assert.equal(era.id, year);

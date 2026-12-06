@@ -34,6 +34,7 @@ const korean=!comparison && options.get('theme')!=='original';
 const raw=comparison?null:createJunggyeRaw(route,map,land,{includeSupplement:options.get('buildings')!=='osm'});
 const menu=raw && options.get('autostart')!=='1'?createEpisodeMenu():null;
 if(raw) {
+  document.body.classList.add('seoul-hide-debug');
   globalThis.HAKONIWA_START={raw,lang:'en',extraPresets:['korean-city'],preset:korean?'korean-city':'japan-city'};
 }
 try {
@@ -52,7 +53,8 @@ try {
     const audioController=installStreetAudio(game,menu?.querySelector('[data-start-walk]'),
       ()=>state.raw===raw?audio.music:{},traffic);
     const beacon=createGoalBeacon(game);
-    const eraEngine=createEraEngine(game);
+    const eraEngine=createEraEngine(game,{onEraChange:era=>traffic.setEra(era.id)});
+    traffic.setEra(eraEngine.getEraId());
     const phoneBooth=createPhoneBoothSystem(game,{
       eraEngine,
       initialCoords:regionConfig.payphone?{lat:regionConfig.payphone.lat,lon:regionConfig.payphone.lon}:undefined,
@@ -66,15 +68,17 @@ try {
     const goalPos=placeOf(raw,route.destination.lat,route.destination.lon);
     const playerVehicle=createPlayerVehicleSystem(game,{
       goalProvider:()=>goalPos?{x:goalPos[0],z:goalPos[1]}:null,
+      obstaclesProvider:()=>traffic.getObstacles(),
       onDriveAudio:state=>audioController.syncVehicleAudio(state)
     });
+    traffic.setOnBoard(claimed=>playerVehicle.boardFromTraffic(claimed));
     const tutorial=createTutorialSystem(game,{
       playerVehicle,
       beacon,
       goalPos:goalPos?{x:goalPos[0],z:goalPos[1]}:null
     });
     const mystery=createMysteryAdapter(game,lostLetterScenario,{onCue:kind=>audioController.playCue(kind),beacon,eraEngine});
-    const interactions=installInteractionSystem(game,[playerVehicle,shopInterior,phoneBooth,mystery,furniture,pedestrians],{
+    const interactions=installInteractionSystem(game,[playerVehicle,traffic,shopInterior,phoneBooth,mystery,furniture,pedestrians],{
       onVoice:path=>audioController.playVoice(path),
       onTrigger:item=>tutorial.notifyInteraction(item)
     });
@@ -90,7 +94,7 @@ try {
       playerVehicle,
       phoneBooth
     });
-    installMinimap(game,()=>state.raw===raw?route:null,()=>beacon.getTarget());
+    installMinimap(game,()=>state.raw===raw?route:null,()=>beacon.getTarget(),()=>shopInterior.getOutdoorPosition());
     globalThis.hakoniwa.audio=audioController;
     globalThis.hakoniwa.phase2={pedestrians,traffic,furniture,mystery,interactions,characterManager,beacon,eraEngine,playerVehicle,tutorial,phoneBooth,shopInterior};
     let lastTick=performance.now();
@@ -98,7 +102,7 @@ try {
       const dt=Math.min(0.05,Math.max(0,(now-lastTick)/1000));
       lastTick=now;
       if(game.world) {
-        eraEngine.update();
+        eraEngine.update(dt);
         phoneBooth.update();
         shopInterior.update(dt);
         furniture.update();

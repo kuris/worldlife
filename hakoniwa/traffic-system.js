@@ -32,7 +32,9 @@ export function createTrafficSystem(game) {
   let vehicles = [];
   let parked = [];
   let density = 1;
+  let eraId = '2026';
   let templatesPromise = null;
+  let onBoardCallback = null;
 
   const headMat = new THREE.MeshStandardMaterial({ color: '#fff4cf', emissive: '#ffe79e', emissiveIntensity: 0.1 });
   const tailMat = new THREE.MeshStandardMaterial({ color: '#a81c1c', emissive: '#ff2b2b', emissiveIntensity: 0.1 });
@@ -155,10 +157,12 @@ export function createTrafficSystem(game) {
         if (world.surface.classAt(px, pz) === C.BUILDING) continue;
         const type = streetTypes[Math.floor(rng() * streetTypes.length)];
         const mesh = cloneVehicle(templates, type);
-        mesh.position.set(px, world.surface.heightAt(px, pz), pz);
-        mesh.rotation.y = Math.atan2(-dx, -dz);
+        const py = world.surface.heightAt(px, pz);
+        const pHeading = Math.atan2(-dx, -dz);
+        mesh.position.set(px, py, pz);
+        mesh.rotation.y = pHeading;
         group.add(mesh);
-        parked.push(mesh);
+        parked.push({ id: `parked-${parkedCount + 1}`, mesh, type, x: px, y: py, z: pz, heading: pHeading, claimed: false });
         parkedCount++;
       }
     }
@@ -183,10 +187,16 @@ export function createTrafficSystem(game) {
     const activeCount = Math.round(vehicles.length * Math.min(1, density));
     const signals = world.signals?.() || [];
     const playerPos = game.player.position;
+    const eraHideMotor = eraId === '1900';
+
+    for (const p of parked) {
+      p.mesh.visible = !p.claimed && !eraHideMotor && !(eraId === '1988' && (p.type === 'suv' || p.type === 'crossover'));
+    }
 
     for (let i = 0; i < vehicles.length; i++) {
       const v = vehicles[i];
-      v.mesh.visible = i < activeCount;
+      const eraAllowed = !eraHideMotor && !(eraId === '1988' && (v.type === 'suv' || v.type === 'crossover'));
+      v.mesh.visible = !v.claimed && eraAllowed && i < activeCount;
       if (!v.mesh.visible) continue;
 
       let targetSpeed = v.speed;
@@ -241,12 +251,88 @@ export function createTrafficSystem(game) {
     currentWorld = null;
   }
 
+  function getObstacles() {
+    const out = [];
+    for (const v of vehicles) {
+      if (v.mesh.visible) out.push({ x: v.mesh.position.x, z: v.mesh.position.z, radius: v.type === 'bus' ? 3.8 : 2.2 });
+    }
+    for (const p of parked) {
+      if (p.mesh.visible) out.push({ x: p.x, z: p.z, radius: 2.2 });
+    }
+    return out;
+  }
+
+  function claimVehicle(id) {
+    const moving = vehicles.find((v, i) => `npc-car-${i + 1}` === id && !v.claimed);
+    if (moving) {
+      moving.claimed = true;
+      moving.mesh.visible = false;
+      return {
+        type: moving.type,
+        x: moving.mesh.position.x,
+        z: moving.mesh.position.z,
+        heading: moving.mesh.rotation.y
+      };
+    }
+    const p = parked.find(item => item.id === id && !item.claimed);
+    if (p) {
+      p.claimed = true;
+      p.mesh.visible = false;
+      return { type: p.type, x: p.x, z: p.z, heading: p.heading };
+    }
+    return null;
+  }
+
+  function getInteractables() {
+    if (!group || eraId === '1900') return [];
+    const items = [];
+    for (const p of parked) {
+      if (!p.mesh.visible) continue;
+      items.push({
+        id: p.id,
+        type: 'vehicle',
+        name: `${p.type} 차량 탑승`,
+        x: p.x,
+        y: p.y,
+        z: p.z,
+        detail: '주차된 차량에 탑승했습니다. [W/S] 가속·후진, [A/D] 조향, [E] 하차',
+        onInteract() {
+          const claimed = claimVehicle(p.id);
+          if (claimed) onBoardCallback?.(claimed);
+        }
+      });
+    }
+    vehicles.forEach((v, i) => {
+      if (!v.mesh.visible) return;
+      const vid = `npc-car-${i + 1}`;
+      items.push({
+        id: vid,
+        type: 'vehicle',
+        name: `${v.type} 차량 탑승`,
+        x: v.mesh.position.x,
+        y: v.mesh.position.y,
+        z: v.mesh.position.z,
+        detail: '도로 위 차량에 탑승했습니다. [W/S] 가속·후진, [A/D] 조향, [E] 하차',
+        onInteract() {
+          const claimed = claimVehicle(vid);
+          if (claimed) onBoardCallback?.(claimed);
+        }
+      });
+    });
+    return items;
+  }
+
   return {
     update,
     dispose,
+    setEra(nextEra) { eraId = nextEra || '2026'; },
+    setOnBoard(cb) { onBoardCallback = cb; },
     setDensity(value) { density = Math.max(0, Math.min(1.5, Number(value) || 0)); },
     getDensity: () => density,
     getNearestVehicleDistance,
-    getActiveCount: () => vehicles.filter(v => v.mesh.visible).length + parked.length
+    getObstacles,
+    claimVehicle,
+    getInteractables,
+    getActiveCount: () => vehicles.filter(v => v.mesh.visible).length + parked.filter(p => p.mesh.visible).length
   };
 }

@@ -50,6 +50,21 @@ export function connectWalkEpisode(menu,{game,state},raw,route,{onStartTutorial,
   hud.hidden=true;
   hud.innerHTML=`<strong>서울 노원구 중계동 · 중계동 산책</strong><span data-walk-text></span><small data-walk-meta></small>`;
   document.body.append(hud);
+  const debugBtn=document.createElement('button');
+  debugBtn.type='button';
+  debugBtn.className='seoul-debug-toggle';
+  debugBtn.textContent='설정 · 디버그';
+  debugBtn.hidden=true;
+  document.body.append(debugBtn);
+  const setDebugVisible=visible=>{
+    document.body.classList.toggle('seoul-hide-debug',!visible);
+    if(visible) document.getElementById('panel')?.classList.remove('closed');
+    debugBtn.textContent=visible?'디버그 숨기기':'설정 · 디버그';
+  };
+  debugBtn.onclick=()=>{
+    setDebugVisible(document.body.classList.contains('seoul-hide-debug'));
+    game.canvas.focus();
+  };
   let entered=!menu,arrived=false;
   const hint=hud.querySelector('[data-walk-text]');
   const meta=hud.querySelector('[data-walk-meta]');
@@ -113,7 +128,7 @@ export function connectWalkEpisode(menu,{game,state},raw,route,{onStartTutorial,
     };
     menu.querySelector('[data-open=engine]').onclick=()=>{
       close();
-      document.getElementById('panel').classList.remove('closed');
+      setDebugVisible(true);
     };
     menu.querySelector('[data-open=geo]').onclick=()=>{
       close();
@@ -123,6 +138,7 @@ export function connectWalkEpisode(menu,{game,state},raw,route,{onStartTutorial,
   }
   setInterval(()=>{
     hud.hidden=!entered||state.raw!==raw;
+    debugBtn.hidden=hud.hidden;
     if(hud.hidden) return;
     const {x,z}=game.player.position;
     const distance=Math.hypot(x-goal[0],z-goal[1]);

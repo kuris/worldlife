@@ -1,4 +1,4 @@
-export const DEFAULT_SUPPORTED_YEARS = ['1988', '2026'];
+export const DEFAULT_SUPPORTED_YEARS = ['1900', '1988', '2026'];
 
 /**
  * Validates dialed 4-digit year input against supported time-travel eras.

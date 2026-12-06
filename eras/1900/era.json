@@ -1,0 +1,14 @@
+{
+  "format": "seoul-life-era-v1",
+  "id": "1900",
+  "year": 1900,
+  "name": "1900년 옛 중계동 (초가·우마차)",
+  "mode": "era-experience",
+  "description": "말과 소, 마차가 다니고 초가지붕과 옛 상점이 자리한 극도의 과거 체험 모드입니다.",
+  "filter": "sepia(0.38) contrast(1.06) saturate(0.88) brightness(0.96)",
+  "signs": {
+    "academy": ["서당", "향교 글방", "한학당", "서예방", "예절 학당"],
+    "street": ["주막", "대장간", "포목점", "한약방", "싸전", "옹기전", "여각"]
+  },
+  "vehicles": ["horse", "coach", "ox"]
+}

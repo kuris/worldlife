@@ -4,7 +4,7 @@ import {readPlaceMarkers} from './place-markers.js';
 import './minimap.css';
 
 const SVG='http://www.w3.org/2000/svg';
-export function installMinimap(game,episodeForScene,getBeaconTarget=null) {
+export function installMinimap(game,episodeForScene,getBeaconTarget=null,getPositionOverride=null) {
   const panel=document.createElement('aside');
   panel.className='seoul-minimap';
   panel.setAttribute('aria-label','미니맵');
@@ -75,7 +75,9 @@ export function installMinimap(game,episodeForScene,getBeaconTarget=null) {
     panel.hidden=false;
     if(game.world!==world) load(game.world);
     const scene=world.scene;
-    const {x,z}=game.player.position;
+    const override=getPositionOverride?.();
+    const x=override?override.x:game.player.position.x;
+    const z=override?override.z:game.player.position.z;
     const yaw=game.player.rotation.y;
     const span=followPlayer?Math.min(scene.size,240):scene.size;
     if(followPlayer) svg.setAttribute('viewBox',`${x-span/2} ${z-span/2} ${span} ${span}`);

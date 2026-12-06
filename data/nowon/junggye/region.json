@@ -25,7 +25,7 @@
     "fictional": true,
     "lat": 37.64928,
     "lon": 127.08088,
-    "supportedYears": ["1988", "2026"]
+    "supportedYears": ["1900", "1988", "2026"]
   },
   "license": "Map data © OpenStreetMap contributors (ODbL); Building supplement © Overture Maps Foundation"
 }

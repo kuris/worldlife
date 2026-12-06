@@ -27,3 +27,11 @@
 .seoul-tutorial-head strong{color:#ffd166;font-size:13px}
 .seoul-tutorial-head button{padding:2px 8px;font-size:11px;background:#274757;color:#fff;border:1px solid #598598;border-radius:6px}
 .seoul-tutorial-banner p{margin:0;line-height:1.45}
+body.seoul-hide-debug #panel,
+body.seoul-hide-debug #title,
+body.seoul-hide-debug #facts,
+body.seoul-hide-debug #where,
+body.seoul-hide-debug #status{display:none}
+.seoul-debug-toggle{position:fixed;top:12px;left:12px;z-index:3;padding:6px 11px;border-radius:8px;background:#fffffff0;border:1px solid #c4d0cf;color:#244149;font-size:12px;font-weight:600;box-shadow:0 3px 12px #1c2b3022}
+body:not(.seoul-hide-debug) #panel{top:48px;max-height:calc(100dvh - 60px)}
+.seoul-debug-toggle[hidden],body.photo .seoul-debug-toggle{display:none}

@@ -13,7 +13,8 @@ export const VEHICLE_MODELS = {
   suv: { file: 'suv.glb', label: '패밀리 SUV', maxSpeed: 16.0 },
   hatchback: { file: 'hatchback.glb', label: '소형 해치백', maxSpeed: 15.8 },
   crossover: { file: 'crossover.glb', label: '크로스오버', maxSpeed: 16.2 },
-  van: { file: 'van.glb', label: '소형 승합차', maxSpeed: 14.5 }
+  van: { file: 'van.glb', label: '소형 승합차', maxSpeed: 14.5 },
+  bus: { file: 'bus.glb', label: '시내버스', maxSpeed: 13.0 }
 };
 
 export const VEHICLE_CAMERA_MODES = ['chase', 'near', 'hood', 'quarter', 'orbit'];
@@ -25,7 +26,7 @@ const CAMERA_LABELS = {
   orbit: '자유 카메라'
 };
 
-export function createPlayerVehicleSystem(game, { goalProvider, onEvent, onDriveAudio } = {}) {
+export function createPlayerVehicleSystem(game, { goalProvider, obstaclesProvider, onEvent, onDriveAudio } = {}) {
   const loader = new GLTFLoader();
   const cache = new Map();
   let currentWorld = null;
@@ -120,6 +121,9 @@ export function createPlayerVehicleSystem(game, { goalProvider, onEvent, onDrive
     if (cls === C.BUILDING || cls === C.WATER) return true;
     for (const [ox, oz] of [[1.1, 0], [-1.1, 0], [0, 1.1], [0, -1.1]]) {
       if (world.surface.classAt(x + ox, z + oz) === C.BUILDING) return true;
+    }
+    for (const obs of obstaclesProvider?.() || []) {
+      if (Math.hypot(x - obs.x, z - obs.z) < (obs.radius || 2.2) + 1.4) return true;
     }
     return false;
   }
@@ -308,6 +312,11 @@ export function createPlayerVehicleSystem(game, { goalProvider, onEvent, onDrive
   return {
     update,
     board,
+    async boardFromTraffic(claimed) {
+      if (!claimed || active) return false;
+      const v = await spawnVehicle(claimed.type || 'sedan', claimed.x, claimed.z, claimed.heading || 0, 'Available');
+      return v ? board(v) : false;
+    },
     exit,
     recover,
     spawnVehicle,

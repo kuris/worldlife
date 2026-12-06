@@ -67,12 +67,32 @@ function buildBoothMesh() {
   headerSign.position.set(0, 2.42, 0.63);
   group.add(roof, headerSign);
 
-  // Payphone box & handset inside
-  const unit = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.54, 0.22), phoneMat);
-  unit.position.set(0, 1.38, -0.36);
-  const handset = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.08), frameMat);
-  handset.position.set(-0.22, 1.4, -0.32);
-  group.add(unit, handset);
+  // Payphone shelf, body, silver keypad, coin slot, handset & coiled cord
+  const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.05, 0.34), new THREE.MeshStandardMaterial({ color: '#b4bec2', metalness: 0.6, roughness: 0.35 }));
+  shelf.position.set(0, 1.06, -0.34);
+  const unit = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.58, 0.24), phoneMat);
+  unit.position.set(0, 1.38, -0.38);
+  const facePlate = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.44, 0.03), new THREE.MeshStandardMaterial({ color: '#c4cdd1', metalness: 0.55, roughness: 0.3 }));
+  facePlate.position.set(0, 1.4, -0.25);
+  const keyGeo = new THREE.BoxGeometry(0.045, 0.045, 0.02);
+  const keyMat = new THREE.MeshStandardMaterial({ color: '#eef4f5', metalness: 0.4 });
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 3; c++) {
+      const k = new THREE.Mesh(keyGeo, keyMat);
+      k.position.set(-0.065 + c * 0.065, 1.46 - r * 0.06, -0.23);
+      group.add(k);
+    }
+  }
+  const coinSlot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.03), new THREE.MeshStandardMaterial({ color: '#202426', metalness: 0.6 }));
+  coinSlot.position.set(0.08, 1.24, -0.24);
+  const handset = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 0.08), frameMat);
+  handset.position.set(-0.23, 1.44, -0.34);
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.36, 8), phoneMat);
+  cord.position.set(-0.22, 1.2, -0.34);
+  const backHeader = headerSign.clone();
+  backHeader.position.z = -0.63;
+  backHeader.rotation.y = Math.PI;
+  group.add(shelf, unit, facePlate, coinSlot, handset, cord, backHeader);
 
   // Interior warm lamp (glows softly at night and flickers on warp)
   const lamp = new THREE.PointLight('#ffe0a3', 0.25, 7, 1.5);
@@ -112,6 +132,7 @@ export function createPhoneBoothSystem(game, {
         <strong data-dial-text>----</strong>
       </div>
       <div class="seoul-payphone-presets">
+        <button type="button" data-preset="1900">1900년</button>
         <button type="button" data-preset="1988">1988년</button>
         <button type="button" data-preset="2026">2026년</button>
       </div>
@@ -132,6 +153,12 @@ export function createPhoneBoothSystem(game, {
   const fade = document.createElement('div');
   fade.className = 'seoul-timewarp-fade';
   document.body.append(fade);
+
+  const arrivalBanner = document.createElement('aside');
+  arrivalBanner.className = 'seoul-era-arrival';
+  arrivalBanner.hidden = true;
+  arrivalBanner.innerHTML = `<strong data-era-arr-title></strong><small data-era-arr-sub></small>`;
+  document.body.append(arrivalBanner);
 
   const dialText = modal.querySelector('[data-dial-text]');
   const currentEraEl = modal.querySelector('[data-current-era]');
@@ -216,10 +243,13 @@ export function createPhoneBoothSystem(game, {
     statusEl.textContent = `${toYear}년으로 연결 중…`;
     onAudioCue?.('ring');
 
+    const baseFov = game.camera.fov;
     if (!skipAnimation) {
-      for (let i = 0; i < 4; i++) {
-        lamp.intensity = i % 2 === 0 ? 3.5 : 0.2;
-        await new Promise(r => setTimeout(r, 140));
+      for (let i = 0; i < 6; i++) {
+        lamp.intensity = i % 2 === 0 ? 4.2 : 0.15;
+        game.camera.fov = Math.max(26, baseFov - i * 2.2);
+        game.camera.updateProjectionMatrix();
+        await new Promise(r => setTimeout(r, 110));
       }
       fade.classList.add('active');
       await new Promise(r => setTimeout(r, 420));
@@ -244,7 +274,12 @@ export function createPhoneBoothSystem(game, {
         detail: { fromYear, toYear, lat: coordsSpec.lat, lon: coordsSpec.lon }
       }));
       onTimeTravel?.({ fromYear, toYear });
+      const arrivedEra = eraEngine.getCurrentEra();
       statusEl.textContent = `${toYear}년으로 이동했습니다 (시대 체험 모드).`;
+      arrivalBanner.querySelector('[data-era-arr-title]').textContent = `${arrivedEra.year}년 · ${arrivedEra.name}`;
+      arrivalBanner.querySelector('[data-era-arr-sub]').textContent = arrivedEra.description;
+      arrivalBanner.hidden = false;
+      setTimeout(() => { arrivalBanner.hidden = true; }, 3800);
       refreshUI();
     } catch {
       eraEngine.setEra(fromYear);
@@ -252,6 +287,8 @@ export function createPhoneBoothSystem(game, {
     }
 
     if (!skipAnimation) {
+      game.camera.fov = baseFov;
+      game.camera.updateProjectionMatrix();
       await new Promise(r => setTimeout(r, 200));
       fade.classList.remove('active');
     }

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { resolveDialedYear } from '../hakoniwa/phone-booth-logic.js';
 
 test('resolveDialedYear validates 4-digit years and rejects unsupported eras', () => {
+  assert.deepEqual(resolveDialedYear('1900'), { ok: true, year: '1900' });
   assert.deepEqual(resolveDialedYear('1988'), { ok: true, year: '1988' });
   assert.deepEqual(resolveDialedYear('2026'), { ok: true, year: '2026' });
 
@@ -20,7 +21,7 @@ test('junggye region config includes payphone time machine coordinates', () => {
   const region = JSON.parse(fs.readFileSync(new URL('../data/nowon/junggye/region.json', import.meta.url), 'utf8'));
   assert.equal(region.payphone.fictional, true);
   assert.ok(Number.isFinite(region.payphone.lat) && Number.isFinite(region.payphone.lon));
-  assert.deepEqual(region.payphone.supportedYears, ['1988', '2026']);
+  assert.deepEqual(region.payphone.supportedYears, ['1900', '1988', '2026']);
 });
 
 test('1988 era-transition scenario has 5 valid steps including era switches and 1988 clue', () => {
