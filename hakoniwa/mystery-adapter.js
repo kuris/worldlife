@@ -148,6 +148,7 @@ export function createMysteryAdapter(game, scenarioData, { onCue } = {}) {
       name: step.actorName || '조사하기',
       x: step.x, y: step.y, z: step.z,
       detail: step.dialogue,
+      voice: step.voice || null,
       onInteract() {
         onCue?.('clue');
         if (step.kind === 'clue' && letterMesh) letterMesh.visible = false;

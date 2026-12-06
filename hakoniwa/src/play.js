@@ -65,6 +65,7 @@ export function createGame(view, { onStatus = () => {}, onAutoLight = () => {}, 
   let mixer = null, actions = {}, active = null, mode = null, model = null, modelTurn = 0, loadVersion = 0;
   let velocity = 0, grounded = true, jumpRequested = false, recording = null, avatarCredit = '';
   const keys = new Set();
+  const virtualInput = { mx: 0, mz: 0, run: false };
 
   function animate(next) {
     if (mode === next) return;
@@ -332,9 +333,9 @@ export function createGame(view, { onStatus = () => {}, onAutoLight = () => {}, 
     const dt = Math.min(Math.max((now - previous) / 1000, 0), 0.05);
     previous = now;
     if (world) {
-      let mx = 0, mz = 0;
+      let mx = virtualInput.mx, mz = virtualInput.mz;
       for (const code of keys) if (MOVE_KEYS[code]) { mx += MOVE_KEYS[code][0]; mz += MOVE_KEYS[code][1]; }
-      const run = keys.has('ShiftLeft') || keys.has('ShiftRight'), moving = Boolean(mx || mz);
+      const run = virtualInput.run || keys.has('ShiftLeft') || keys.has('ShiftRight'), moving = Boolean(mx || mz);
       if (spawn) {
         let travelled = 0;
         if (jumpRequested && grounded) { velocity = 6.2; grounded = false; }
@@ -457,6 +458,9 @@ export function createGame(view, { onStatus = () => {}, onAutoLight = () => {}, 
     player.position.set(at[0], surface().groundAt(at[0], at[1], up), at[1]); velocity = 0; grounded = true; setCamera('follow'); return true; }
   const api = { renderer, camera, controls, pipeline, player, canvas, setWorld, goTo, setLight(on) { lightOn = !!on; renderer.setPixelRatio(Math.min(window.devicePixelRatio, lightOn ? 1 : 2)); resize(); world?.setLight?.(lightOn); }, setCamera, resetPosition, loadAvatar, turnAvatar, exportGLB, takePhoto, loadModels, startRecording, setFinish, stepFrame, keys, setBackdrop(on) { backdropOn = on; world?.setBackdrop?.(on); }, setOutline(amount) { pipeline.setOutline(amount); }, setReflections(on) { mirror.on = on; }, setBlur(amount) { blur = amount; }, setFov(deg) { baseFov = deg; if (!following) { camera.fov = deg; camera.updateProjectionMatrix(); } }, previewTime(hour) { if (world) renderer.toneMappingExposure = world.previewTime(hour); },
     setPolicy(next) { policy = next; if (world && !surface().canWalk(player.position.x, player.position.z, player.position.y, policy)) { const out = surface().nearestFree(player.position.x, player.position.z, policy); if (out) player.position.set(out[0], surface().groundAt(out[0], out[1], null), out[1]); else resetPosition(); } },
+    setMoveInput(mx = 0, mz = 0, run = virtualInput.run) { virtualInput.mx = mx; virtualInput.mz = mz; virtualInput.run = Boolean(run); },
+    setRun(run) { virtualInput.run = Boolean(run); },
+    jump() { if (grounded) jumpRequested = true; },
     gpu, get world() { return world; }, get following() { return following; }, get cameraMode() { return cameraMode; }, get recording() { return recording; }, renderOnce: () => frame(performance.now()) };
   return api;
 }

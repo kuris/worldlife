@@ -30,6 +30,8 @@ export function installStreetAudio(game, start, musicForWorld, spatialSource = n
   const track = new Audio();
   track.loop = true;
   track.preload = 'none';
+  const voiceAudio = new Audio();
+  voiceAudio.preload = 'none';
 
   let ctx, effects, music, master, analyser, meter, beds, steps, birds;
   let trackPath = '', nextBird = 0, playedSteps = 0, surfaceSound = '', rainActive = false;
@@ -47,6 +49,7 @@ export function installStreetAudio(game, start, musicForWorld, spatialSource = n
       changeGain(effects,settings.effects);
       changeGain(music,settings.music);
     }
+    voiceAudio.volume = settings.muted ? 0 : settings.effects;
     updateControls();
   };
   const buffer = samples => {
@@ -174,6 +177,15 @@ export function installStreetAudio(game, start, musicForWorld, spatialSource = n
   };
   updateControls();
   return {
+    playVoice(path) {
+      if (!path || settings.muted || !settings.effects) return false;
+      if (!/^assets\/audio\/[a-zA-Z0-9/_-]+\.(mp3|ogg|wav|m4a)$/u.test(path)) return false;
+      voiceAudio.pause();
+      voiceAudio.src = import.meta.env.BASE_URL + path;
+      voiceAudio.volume = settings.effects;
+      voiceAudio.play().catch(() => {});
+      return true;
+    },
     playCue(kind = 'chime') {
       if(ctx?.state!=='running' || settings.muted || !settings.effects) return false;
       const osc=ctx.createOscillator();

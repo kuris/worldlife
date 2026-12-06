@@ -22,6 +22,7 @@
       "lat": 37.64914,
       "lon": 127.08118,
       "radius": 6,
+      "voice": "assets/audio/voices/minjun-letter.mp3",
       "dialogue": "민준: \"방금 중계로 모퉁이에서 낡은 편지 봉투를 떨어뜨린 것 같아요. 근처 바닥을 한 번 살펴봐 주실래요?\""
     },
     {

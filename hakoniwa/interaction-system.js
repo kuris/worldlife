@@ -1,7 +1,7 @@
 /**
  * Proximity-based E-key interaction system for NPCs, street props, bus stops, and mystery clues.
  */
-export function installInteractionSystem(game, providers = []) {
+export function installInteractionSystem(game, providers = [], { onVoice } = {}) {
   const promptEl = document.createElement('aside');
   promptEl.className = 'seoul-interact-prompt';
   promptEl.hidden = true;
@@ -40,6 +40,7 @@ export function installInteractionSystem(game, providers = []) {
   function trigger(item = nearest) {
     if (!item) return;
     item.onInteract?.();
+    if (item.voice) onVoice?.(item.voice);
     titleEl.textContent = item.name;
     bodyEl.textContent = item.detail || '';
     dialogEl.hidden = false;

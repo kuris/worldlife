@@ -13,6 +13,7 @@ import { createPedestrianSystem } from './pedestrian-system.js';
 import { createMysteryAdapter } from './mystery-adapter.js';
 import { installInteractionSystem } from './interaction-system.js';
 import { installCharacterManager } from './character-manager.js';
+import { installMobileControls } from './mobile-controls.js';
 import audio from '../data/nowon/junggye/audio.json';
 import lostLetterScenario from '../data/nowon/junggye/scenario-lost-letter.json';
 import route from '../data/nowon/junggye/route.json';
@@ -43,8 +44,9 @@ try {
     const audioController=installStreetAudio(game,menu?.querySelector('[data-start-walk]'),
       ()=>state.raw===raw?audio.music:{},traffic);
     const mystery=createMysteryAdapter(game,lostLetterScenario,{onCue:kind=>audioController.playCue(kind)});
-    const interactions=installInteractionSystem(game,[mystery,furniture,pedestrians]);
+    const interactions=installInteractionSystem(game,[mystery,furniture,pedestrians],{onVoice:path=>audioController.playVoice(path)});
     const characterManager=installCharacterManager(game,{pedestrians,traffic});
+    const mobileControls=installMobileControls(game);
     characterManager.reapply();
     installGeoPanel(game);
     installPlaceMarkers(game,{onRunMystery:()=>mystery.start()});

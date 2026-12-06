@@ -15,13 +15,13 @@ function createRng(seed = 771030) {
 }
 
 const ROLES = [
-  { id: 'student', label: '학원생', model: 'M_Casual_2.glb.gz', anims: 'm', speed: 1.55, dialogues: ['오늘 수학 학원 숙제가 많아서 빨리 가야 해요.', '은행사거리 쪽에 스터디카페가 새로 생겼대요.'] },
-  { id: 'worker_m', label: '직장인', model: 'M_Suit.glb.gz', anims: 'm', speed: 1.6, dialogues: ['퇴근길에 동네 마트 들렀다 가는 길이에요.', '오늘 바람이 제법 선선하네요.'] },
-  { id: 'worker_w', label: '직장인', model: 'W_Suit.glb.gz', anims: 'w', speed: 1.55, dialogues: ['저녁 시간이라 학원가 쪽에 사람이 많네요.', '버스 정류장이 가까워서 편해요.'] },
-  { id: 'resident_w', label: '동네 주민', model: 'W_Casual.glb.gz', anims: 'w', speed: 1.3, dialogues: ['진로대림아파트 앞 산책로가 걷기 좋아요.', '중계동은 학원가가 가까워서 저녁에도 활기가 있어요.'] },
-  { id: 'resident_m', label: '동네 주민', model: 'M_Casual_2.glb.gz', anims: 'm', speed: 1.35, dialogues: ['동네 한 바퀴 산책하는 중입니다.', '예전보다 가로수가 많이 자랐네요.'] },
-  { id: 'delivery', label: '배달 기사', model: 'M_Worker.glb.gz', anims: 'm', speed: 2.0, dialogues: ['주문 배달이 밀려서 바쁘게 움직이고 있습니다!', '비 오는 날엔 골목길 조심하셔야 해요.'] },
-  { id: 'staff_w', label: '상점 직원', model: 'W_Worker.glb.gz', anims: 'w', speed: 1.45, dialogues: ['오늘도 손님이 많네요. 어서 오세요!', '근처에 분식집이랑 카페가 잘 되어 있어요.'] }
+  { id: 'student', label: '학원생', model: 'M_Casual_2.glb.gz', anims: 'm', speed: 1.55, voice: 'assets/audio/voices/npc-student.mp3', dialogues: ['오늘 수학 학원 숙제가 많아서 빨리 가야 해요.', '은행사거리 쪽에 스터디카페가 새로 생겼대요.'] },
+  { id: 'worker_m', label: '직장인', model: 'M_Suit.glb.gz', anims: 'm', speed: 1.6, voice: 'assets/audio/voices/npc-worker.mp3', dialogues: ['퇴근길에 동네 마트 들렀다 가는 길이에요.', '오늘 바람이 제법 선선하네요.'] },
+  { id: 'worker_w', label: '직장인', model: 'W_Suit.glb.gz', anims: 'w', speed: 1.55, voice: 'assets/audio/voices/npc-worker.mp3', dialogues: ['저녁 시간이라 학원가 쪽에 사람이 많네요.', '버스 정류장이 가까워서 편해요.'] },
+  { id: 'resident_w', label: '동네 주민', model: 'W_Casual.glb.gz', anims: 'w', speed: 1.3, voice: 'assets/audio/voices/npc-resident.mp3', dialogues: ['진로대림아파트 앞 산책로가 걷기 좋아요.', '중계동은 학원가가 가까워서 저녁에도 활기가 있어요.'] },
+  { id: 'resident_m', label: '동네 주민', model: 'M_Casual_2.glb.gz', anims: 'm', speed: 1.35, voice: 'assets/audio/voices/npc-resident.mp3', dialogues: ['동네 한 바퀴 산책하는 중입니다.', '예전보다 가로수가 많이 자랐네요.'] },
+  { id: 'delivery', label: '배달 기사', model: 'M_Worker.glb.gz', anims: 'm', speed: 2.0, voice: 'assets/audio/voices/npc-worker.mp3', dialogues: ['주문 배달이 밀려서 바쁘게 움직이고 있습니다!', '비 오는 날엔 골목길 조심하셔야 해요.'] },
+  { id: 'staff_w', label: '상점 직원', model: 'W_Worker.glb.gz', anims: 'w', speed: 1.45, voice: 'assets/audio/voices/npc-resident.mp3', dialogues: ['오늘도 손님이 많네요. 어서 오세요!', '근처에 분식집이랑 카페가 잘 되어 있어요.'] }
 ];
 
 function findClip(clips, pattern) {
@@ -245,7 +245,8 @@ export function createPedestrianSystem(game) {
       x: n.group.position.x,
       y: n.group.position.y,
       z: n.group.position.z,
-      detail: n.dialogue
+      detail: n.dialogue,
+      voice: n.role.voice
     }));
   }
 
