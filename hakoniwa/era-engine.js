@@ -56,15 +56,23 @@ export function createEraEngine(game, { onEraChange } = {}) {
     eraAssetsPromise = Promise.all([
       loader.loadAsync(`${base}horse.glb`).then(g => g.scene),
       loader.loadAsync(`${base}coach.glb`).then(g => g.scene),
-      loader.loadAsync(`${base}ox.glb`).then(g => g.scene)
-    ]).then(([horse, coach, ox]) => {
-      for (const s of [horse, coach, ox]) {
+      loader.loadAsync(`${base}ox.glb`).then(g => g.scene),
+      loader.loadAsync(`${base}house1.glb`).then(g => g.scene),
+      loader.loadAsync(`${base}house2.glb`).then(g => g.scene),
+      loader.loadAsync(`${base}stable.glb`).then(g => g.scene)
+    ]).then(([horse, coach, ox, house1, house2, stable]) => {
+      for (const s of [horse, coach, ox, house1, house2, stable]) {
         s.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       }
       return {
         horse: normalizeGroundAndScale(horse, 1.5),
         coach,
-        ox: normalizeGroundAndScale(ox, 1.35)
+        ox: normalizeGroundAndScale(ox, 1.35),
+        houses: [
+          normalizeGroundAndScale(house1, 4.8),
+          normalizeGroundAndScale(house2, 5.2),
+          normalizeGroundAndScale(stable, 4.6)
+        ]
       };
     }).catch(() => null);
     return eraAssetsPromise;
@@ -177,21 +185,20 @@ export function createEraEngine(game, { onEraChange } = {}) {
         })
       : (world.scene.buildings || []);
 
+    const houseSpots = [];
     for (const b of buildingsSorted) {
       const ring = b.rings?.[0];
       if (!ring || ring.length < 3) continue;
 
-      // In 1900 era, replace modern buildings with traditional 초가집 / 기와집
+      // In 1900 era, replace modern buildings with open-source traditional houses (fallback to Choga)
       if (currentId === '1900' && count < 150) {
         let cx = 0, cz = 0;
         for (const [rx, rz] of ring) { cx += rx; cz += rz; }
         cx /= ring.length; cz /= ring.length;
         const w = Math.min(9.5, Math.max(4.5, Math.hypot(ring[1][0] - ring[0][0], ring[1][1] - ring[0][1]) * 0.65));
         const d = Math.min(7.5, Math.max(4.0, w * 0.72));
-        const house = buildChogaHouse(w, d, count % 4 === 0, materials1900);
-        house.position.set(cx, world.surface.heightAt(cx, cz), cz);
-        house.rotation.y = Math.atan2(ring[1][0] - ring[0][0], ring[1][1] - ring[0][1]);
-        signGroup.add(house);
+        const yaw = Math.atan2(ring[1][0] - ring[0][0], ring[1][1] - ring[0][1]);
+        houseSpots.push({ cx, cz, w, d, yaw, idx: count });
         count++;
         if (!['commercial', 'retail'].includes(b.osmUse)) continue;
       }
@@ -230,7 +237,16 @@ export function createEraEngine(game, { onEraChange } = {}) {
         }
       }
       loadEra1900Assets().then(assets => {
-        if (currentId !== '1900' || !signGroup || !segs.length) return;
+        if (currentId !== '1900' || !signGroup) return;
+        for (const spot of houseSpots) {
+          const house = assets?.houses?.length
+            ? assets.houses[spot.idx % assets.houses.length].clone(true)
+            : buildChogaHouse(spot.w, spot.d, spot.idx % 4 === 0, materials1900);
+          house.position.set(spot.cx, world.surface.heightAt(spot.cx, spot.cz), spot.cz);
+          house.rotation.y = spot.yaw;
+          signGroup.add(house);
+        }
+        if (!segs.length) return;
         for (let i = 0; i < Math.min(18, segs.length); i++) {
           const seg = segs[(i * 3) % segs.length];
           const kind = i % 3;
