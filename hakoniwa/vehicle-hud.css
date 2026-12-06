@@ -1,0 +1,54 @@
+.seoul-vehicle-hud {
+  position: fixed;
+  left: 20px;
+  bottom: 92px;
+  z-index: 3;
+  display: grid;
+  gap: 4px;
+  min-width: 220px;
+  padding: 12px 15px;
+  border-radius: 12px;
+  background: #142731eb;
+  color: #f4f9fa;
+  border: 1px solid #6596aa88;
+  box-shadow: 0 8px 24px #0b181f66;
+  pointer-events: none;
+}
+.seoul-vehicle-hud[hidden],
+body.photo .seoul-vehicle-hud {
+  display: none;
+}
+.seoul-vehicle-hud-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.seoul-vehicle-speed {
+  font-size: 28px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.seoul-vehicle-speed small {
+  font-size: 12px;
+  font-weight: 500;
+  color: #9ec3d1;
+  margin-left: 3px;
+}
+.seoul-vehicle-gear {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #23495c;
+  color: #ffd166;
+  font-weight: 800;
+  font-size: 13px;
+}
+.seoul-vehicle-meta {
+  font-size: 12px;
+  color: #bde0ec;
+}
+.seoul-vehicle-controls {
+  font-size: 11px;
+  color: #8fb2bf;
+}

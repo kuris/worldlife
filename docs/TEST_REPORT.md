@@ -2,7 +2,11 @@
 
 ## HakoniwaCity 기반 기준 화면
 
-- `npm test` 16개(`tests/mystery-contract.test.mjs`, `tests/phase2-systems.test.mjs` 포함)와 `npm run build`가 통과했다.
+- `npm test` 21개(`tests/phone-booth.test.mjs` 포함)와 `npm run build`가 통과했다.
+- M4 Metal Chrome에서 상가 출입문 21곳 배치, `[E] 들어가기`, 3D 매장 실내 이동·점원 대화·진열대 조사·`밖으로 나가기` 복귀를 확인했으며 콘솔 오류는 0건이었다. 캡처는 `47-hakoniwa-shop-interior.png`다.
+- M4 Metal Chrome에서 시대전환 시나리오 `1988년의 전화` 5단계(공중전화 접근 → `1988` 시간여행 → 1988년 한정 단서 조사 → `2026` 복귀 → 은행사거리 도착 완료)를 완주했으며 콘솔 오류는 0건이었다. 캡처는 `45-hakoniwa-1988-clue.png`, `46-hakoniwa-1988-complete.png`다.
+- M4 Metal Chrome 검증에서 3D 공중전화박스 배치·`[E] 수화기 들기 확인`·숫자 키패드 `1988` 입력·시간여행 후 위치 유지(`positionPreserved: true`)·미지원 연도(`2050`) 안내·`2026` 복귀를 확인했으며 콘솔 오류는 0건이었다. 캡처는 `43-hakoniwa-phone-booth.png`, `44-hakoniwa-phone-ui.png`다.
+- M4 Metal Chrome 검증에서 8단계 튜토리얼(`welcome-move` → `look-around` → `alley-explore` → `inspect-shop` → `board-car` → `reach-goal`), 차량 탑승(`E`)·주행(`22 km/h`, `D`)·안전 하차·재탑승, Era Engine `1988` 전환(`1988년` 표기 및 필터)을 확인했으며 콘솔 오류는 0건이었다. 캡처는 `41-hakoniwa-vehicle-driving.png`, `42-hakoniwa-era-1988.png`다.
 - 모바일 터치(390×844, `?mobile=1`) Chrome 검증에서 가상 조이스틱 이동(`moved: true`), `달리기` 토글(`runPressed: "true"`), `점프` 입력 및 NPC 한국어 음성(`minjun-letter.mp3`, `voiceOk: true`) 재생을 확인했으며 실패 요청·콘솔 오류는 0건이었다. 캡처는 `39-hakoniwa-mobile-controls.png`다.
 - Phase 2 Apple M4 Metal 검증에서 보행자 NPC 48명, 차량 60대(주행+주차), 생활 소품 상호작용 15곳이 동작했고 `테스트 이벤트 — 잃어버린 편지` 4단계(버스정류장 접근 → `E` 키 NPC 대화 → `E` 키 단서 조사 → 은행사거리 도착 완료) 및 21:30 야간 차량 헤드라이트·후미등을 확인했다. 콘솔 오류는 0건이었다. 캡처는 `36-hakoniwa-phase2-living-street.png`~`38-hakoniwa-phase2-night-traffic.png`다.
 - `npm run capture -- --hakoniwa-audio-rain --hardware`는 Apple M4 Metal에서 `중계동 산책 시작` 클릭 후 비(`rain`) 날씨 전환, `Rain` 파티클 및 젖은 노면(`splash`) 발걸음 사운드(`playedSteps: 1`, `rms: 0.0383`), 음소거(`rms: 0.000047`), 새로고침 후 음소거 설정 복원(`preferenceRestored: true`)을 확인했으며 콘솔 오류는 0건이었다. 캡처는 `35-hakoniwa-rain-walk.png`다.

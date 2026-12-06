@@ -1,0 +1,350 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { C } from './src/surface.js';
+import { createLocalCoordinates } from './geo-engine.js';
+import { stepVehiclePhysics } from './vehicle-physics.js';
+import './vehicle-hud.css';
+
+export { stepVehiclePhysics };
+
+export const VEHICLE_MODELS = {
+  sedan: { file: 'sedan.glb', label: '중형 세단', maxSpeed: 16.5 },
+  taxi: { file: 'taxi.glb', label: '서울 택시', maxSpeed: 17.0 },
+  suv: { file: 'suv.glb', label: '패밀리 SUV', maxSpeed: 16.0 },
+  hatchback: { file: 'hatchback.glb', label: '소형 해치백', maxSpeed: 15.8 },
+  crossover: { file: 'crossover.glb', label: '크로스오버', maxSpeed: 16.2 },
+  van: { file: 'van.glb', label: '소형 승합차', maxSpeed: 14.5 }
+};
+
+export const VEHICLE_CAMERA_MODES = ['chase', 'near', 'hood', 'quarter', 'orbit'];
+const CAMERA_LABELS = {
+  chase: '후방 3인칭',
+  near: '가까운 후방',
+  hood: '운전석 1인칭',
+  quarter: '쿼터뷰',
+  orbit: '자유 카메라'
+};
+
+export function createPlayerVehicleSystem(game, { goalProvider, onEvent, onDriveAudio } = {}) {
+  const loader = new GLTFLoader();
+  const cache = new Map();
+  let currentWorld = null;
+  let vehicles = [];
+  let active = null;
+  let cameraMode = 'chase';
+  let statusNotice = '';
+  const driveKeys = new Set();
+
+  const headMat = new THREE.MeshStandardMaterial({ color: '#fff4cf', emissive: '#ffe79e', emissiveIntensity: 0.2 });
+  const tailMat = new THREE.MeshStandardMaterial({ color: '#a81c1c', emissive: '#ff2b2b', emissiveIntensity: 0.2 });
+  const revMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#e8f4ff', emissiveIntensity: 0 });
+
+  const hud = document.createElement('aside');
+  hud.className = 'seoul-vehicle-hud';
+  hud.hidden = true;
+  hud.innerHTML = `
+    <div class="seoul-vehicle-hud-top">
+      <span class="seoul-vehicle-speed"><span data-v-kmh>0</span><small>km/h</small></span>
+      <span class="seoul-vehicle-gear" data-v-gear>P</span>
+    </div>
+    <div class="seoul-vehicle-meta" data-v-meta></div>
+    <div class="seoul-vehicle-controls">[W/S] 가속·후진 · [A/D] 조향 · [Space] 브레이크 · [V] 시점 · [R] 복구 · [E] 하차</div>`;
+  document.body.append(hud);
+
+  async function loadModel(type) {
+    const spec = VEHICLE_MODELS[type] || VEHICLE_MODELS.sedan;
+    if (cache.has(spec.file)) return cache.get(spec.file);
+    const { scene } = await loader.loadAsync(`${import.meta.env.BASE_URL}assets/vehicles/${spec.file}`);
+    scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const box = new THREE.Box3().setFromObject(scene);
+    const tpl = { scene, minY: box.min.y, size: box.getSize(new THREE.Vector3()) };
+    cache.set(spec.file, tpl);
+    return tpl;
+  }
+
+  async function spawnVehicle(type = 'sedan', x, z, heading = 0, status = 'Available') {
+    const world = game.world;
+    if (!world) return null;
+    const tpl = await loadModel(type);
+    if (game.world !== world) return null;
+
+    const spec = VEHICLE_MODELS[type] || VEHICLE_MODELS.sedan;
+    const safePt = world.surface.classAt(x, z) !== C.BUILDING && world.surface.canWalk(x, z, world.surface.heightAt(x, z), 'free')
+      ? [x, z]
+      : (world.surface.nearestFree(x, z, 'free', 24) || [x, z]);
+
+    const group = new THREE.Group();
+    const model = tpl.scene.clone(true);
+    model.position.y = -tpl.minY;
+    group.add(model);
+
+    const w = tpl.size.x * 0.34, halfLen = tpl.size.z * 0.5;
+    const lightGeo = new THREE.BoxGeometry(0.24, 0.1, 0.05);
+    for (const lx of [-w, w]) {
+      const head = new THREE.Mesh(lightGeo, headMat);
+      head.position.set(lx, 0.52, -halfLen - 0.02);
+      const tail = new THREE.Mesh(lightGeo, tailMat);
+      tail.position.set(lx, 0.55, halfLen + 0.02);
+      group.add(head, tail);
+    }
+    const rev = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.08, 0.05), revMat);
+    rev.position.set(0, 0.48, halfLen + 0.02);
+    group.add(rev);
+
+    const y = world.surface.heightAt(safePt[0], safePt[1]);
+    group.position.set(safePt[0], y, safePt[1]);
+    group.rotation.y = heading;
+    world.city.add(group);
+
+    const vehicle = {
+      id: `pv-${vehicles.length + 1}`,
+      type,
+      label: spec.label,
+      maxSpeed: spec.maxSpeed,
+      status,
+      mesh: group,
+      x: safePt[0],
+      y,
+      z: safePt[1],
+      heading,
+      speed: 0
+    };
+    vehicles.push(vehicle);
+    return vehicle;
+  }
+
+  function isBlocked(world, x, z) {
+    const half = world.scene.size / 2 - 3;
+    if (Math.abs(x) > half || Math.abs(z) > half) return true;
+    const cls = world.surface.classAt(x, z);
+    if (cls === C.BUILDING || cls === C.WATER) return true;
+    for (const [ox, oz] of [[1.1, 0], [-1.1, 0], [0, 1.1], [0, -1.1]]) {
+      if (world.surface.classAt(x + ox, z + oz) === C.BUILDING) return true;
+    }
+    return false;
+  }
+
+  function board(vehicle) {
+    if (!vehicle || vehicle.status === 'Disabled' || active) return false;
+    active = vehicle;
+    active.status = 'PlayerDriving';
+    game.setInputEnabled(false);
+    game.player.visible = false;
+    hud.hidden = false;
+    onDriveAudio?.({ driving: true, speedRatio: 0, event: 'start' });
+    onEvent?.('vehicle-enter', active);
+    return true;
+  }
+
+  function exit() {
+    if (!active) return false;
+    if (Math.abs(active.speed) > 1.8) {
+      statusNotice = '속도를 줄인 뒤 하차하세요.';
+      return false;
+    }
+    const world = game.world;
+    const lx = -Math.cos(active.heading), lz = Math.sin(active.heading);
+    const candidates = [
+      [active.x + lx * 2.1, active.z + lz * 2.1],
+      [active.x - lx * 2.1, active.z - lz * 2.1],
+      [active.x + Math.sin(active.heading) * 3.0, active.z + Math.cos(active.heading) * 3.0]
+    ];
+    let exitPt = candidates.find(([cx, cz]) => !isBlocked(world, cx, cz) && world.surface.canWalk(cx, cz, null, 'free'));
+    if (!exitPt) exitPt = world.surface.nearestFree(active.x, active.z, 'free', 16) || [active.x, active.z];
+
+    const exited = active;
+    exited.speed = 0;
+    exited.status = 'Available';
+    active = null;
+    driveKeys.clear();
+    hud.hidden = true;
+    game.player.visible = true;
+    game.setInputEnabled(true);
+    game.goTo(exitPt[0], exitPt[1]);
+    onDriveAudio?.({ driving: false, speedRatio: 0, event: 'door' });
+    onEvent?.('vehicle-exit', exited);
+    return true;
+  }
+
+  function recover() {
+    if (!active || !game.world) return false;
+    const pt = game.world.surface.nearestFree(active.x, active.z, 'free', 24);
+    if (!pt) return false;
+    active.x = pt[0];
+    active.z = pt[1];
+    active.y = game.world.surface.heightAt(pt[0], pt[1]);
+    active.speed = 0;
+    active.mesh.position.set(active.x, active.y, active.z);
+    statusNotice = '차량을 안전한 위치로 복구했습니다.';
+    return true;
+  }
+
+  function updateVehicleCamera(dt) {
+    if (!active || !game.world) return;
+    if (cameraMode === 'orbit') {
+      game.controls.enablePan = true;
+      game.controls.update();
+      return;
+    }
+    game.controls.enablePan = false;
+    const fx = -Math.sin(active.heading), fz = -Math.cos(active.heading);
+    const target = new THREE.Vector3(active.x, active.y + (cameraMode === 'hood' ? 1.35 : 1.1), active.z);
+    let desired;
+    if (cameraMode === 'hood') {
+      desired = new THREE.Vector3(active.x + fx * 0.2, active.y + 1.4, active.z + fz * 0.2);
+      target.set(active.x + fx * 12, active.y + 1.25, active.z + fz * 12);
+    } else if (cameraMode === 'near') {
+      desired = new THREE.Vector3(active.x - fx * 4.8, active.y + 2.2, active.z - fz * 4.8);
+    } else if (cameraMode === 'quarter') {
+      desired = new THREE.Vector3(active.x + 14, active.y + 18, active.z + 14);
+    } else {
+      desired = new THREE.Vector3(active.x - fx * 7.6, active.y + 3.1, active.z - fz * 7.6);
+    }
+    const floor = game.world.surface.heightAt(desired.x, desired.z) + 0.65;
+    if (desired.y < floor) desired.y = floor;
+    const alpha = Math.min(1, dt * 8);
+    game.controls.target.lerp(target, alpha);
+    game.camera.position.lerp(desired, alpha);
+    game.controls.update();
+  }
+
+  function update(dt) {
+    const world = game.world;
+    if (world && world !== currentWorld) {
+      currentWorld = world;
+      vehicles = [];
+      active = null;
+      hud.hidden = true;
+      // Spawn default tutorial / free-roam car near player start
+      const px = game.player.position.x + 6;
+      const pz = game.player.position.z - 5;
+      spawnVehicle('sedan', px, pz, 0.4, 'Available');
+    }
+    if (!world) return;
+
+    const night = world.look === 'night' || world.look === 'sunset';
+    headMat.emissiveIntensity = (active || night) ? 2.2 : 0.2;
+    tailMat.emissiveIntensity = (active && (driveKeys.has('Space') || driveKeys.has('KeyS'))) ? 3.0 : (night ? 1.6 : 0.2);
+    revMat.emissiveIntensity = (active && active.speed < -0.2) ? 2.5 : 0;
+
+    if (!active) return;
+
+    const throttle = (driveKeys.has('KeyW') || driveKeys.has('ArrowUp') ? 1 : 0)
+      - (driveKeys.has('KeyS') || driveKeys.has('ArrowDown') ? 1 : 0);
+    const steer = (driveKeys.has('KeyD') || driveKeys.has('ArrowRight') ? 1 : 0)
+      - (driveKeys.has('KeyA') || driveKeys.has('ArrowLeft') ? 1 : 0);
+    const brake = driveKeys.has('Space');
+
+    const next = stepVehiclePhysics(active, { throttle, steer, brake }, dt);
+    if (!isBlocked(world, next.x, next.z)) {
+      active.x = next.x;
+      active.z = next.z;
+      active.speed = next.speed;
+    } else {
+      active.speed = -active.speed * 0.25;
+      onEvent?.('vehicle-bump', active);
+    }
+    active.heading = next.heading;
+    active.y = world.surface.heightAt(active.x, active.z);
+    active.mesh.position.set(active.x, active.y, active.z);
+    active.mesh.rotation.y = active.heading;
+    game.player.position.set(active.x, active.y, active.z);
+
+    updateVehicleCamera(dt);
+    onDriveAudio?.({ driving: true, speedRatio: Math.min(1, Math.abs(active.speed) / active.maxSpeed) });
+
+    const kmh = Math.round(Math.abs(active.speed) * 3.6);
+    hud.querySelector('[data-v-kmh]').textContent = String(kmh);
+    hud.querySelector('[data-v-gear]').textContent = active.speed > 0.3 ? 'D' : active.speed < -0.2 ? 'R' : 'P';
+    const goal = goalProvider?.();
+    const distText = goal ? ` · 목적지 ${Math.round(Math.hypot(active.x - goal.x, active.z - goal.z))}m` : '';
+    const notice = statusNotice ? ` · ${statusNotice}` : '';
+    hud.querySelector('[data-v-meta]').textContent = `${active.label} · ${CAMERA_LABELS[cameraMode]}${distText}${notice}`;
+  }
+
+  window.addEventListener('keydown', event => {
+    if (!active) return;
+    const tag = event.target?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Space)$/.test(event.code)) {
+      event.preventDefault();
+      driveKeys.add(event.code);
+    } else if (event.code === 'KeyE' && !event.repeat) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      exit();
+    } else if (event.code === 'KeyV' && !event.repeat) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      cameraMode = VEHICLE_CAMERA_MODES[(VEHICLE_CAMERA_MODES.indexOf(cameraMode) + 1) % VEHICLE_CAMERA_MODES.length];
+    } else if (event.code === 'KeyR' && !event.repeat) {
+      event.preventDefault();
+      recover();
+    } else if (event.code === 'KeyG' && !event.repeat) {
+      onDriveAudio?.({ driving: true, speedRatio: 0, event: 'horn' });
+    }
+  }, true);
+
+  window.addEventListener('keyup', event => {
+    driveKeys.delete(event.code);
+  });
+
+  function getInteractables() {
+    if (active) return [];
+    return vehicles
+      .filter(v => v.status === 'Available' || v.status === 'Parked')
+      .map(v => ({
+        id: v.id,
+        type: 'vehicle',
+        name: `${v.label} 탑승`,
+        x: v.x,
+        y: v.y,
+        z: v.z,
+        detail: `${v.label}에 탑승했습니다. [W/S] 가속·후진, [A/D] 조향, [E] 하차`,
+        onInteract() { board(v); }
+      }));
+  }
+
+  return {
+    update,
+    board,
+    exit,
+    recover,
+    spawnVehicle,
+    removeActive() {
+      const target = active || vehicles[vehicles.length - 1];
+      if (!target) return false;
+      if (target === active) exit();
+      if (target.mesh.parent) target.mesh.parent.remove(target.mesh);
+      vehicles = vehicles.filter(v => v !== target);
+      return true;
+    },
+    teleportTo(lat, lon) {
+      const target = active || vehicles[0];
+      const coords = createLocalCoordinates(game.world?.scene);
+      if (!target || !coords) return false;
+      const pt = coords.toWorld(lat, lon);
+      if (!pt) return false;
+      target.x = pt.x;
+      target.z = pt.z;
+      target.y = game.world.surface.heightAt(pt.x, pt.z);
+      target.speed = 0;
+      target.mesh.position.set(target.x, target.y, target.z);
+      return true;
+    },
+    exportVehicles() {
+      const coords = createLocalCoordinates(game.world?.scene);
+      return vehicles.map(v => ({
+        id: v.id,
+        type: v.type,
+        status: v.status,
+        heading: v.heading,
+        ...(coords ? coords.toWgs84(v.x, v.z) : { x: v.x, z: v.z })
+      }));
+    },
+    getDrivingVehicle: () => active,
+    getVehicles: () => vehicles,
+    getCameraMode: () => cameraMode,
+    getInteractables
+  };
+}

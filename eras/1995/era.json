@@ -1,0 +1,14 @@
+{
+  "format": "seoul-life-era-v1",
+  "id": "1995",
+  "year": 1995,
+  "name": "1995년 서울 감성",
+  "mode": "era-experience",
+  "description": "1990년대 중반 비디오 대여점과 음반가게, 컴퓨터학원이 공존하던 거리를 체험하는 모드입니다.",
+  "filter": "sepia(0.12) saturate(0.92) contrast(1.06) hue-rotate(-3deg)",
+  "signs": {
+    "academy": ["세진 컴퓨터학원", "대성 입시학원", "한빛 영어학원", "정석 수학교실", "소나무 미술", "은하 독서실", "열린 논술"],
+    "street": ["스타 비디오", "소리마을 음반", "해피 사진관", "동네 오락실", "종로 분식", "백합 문구", "우리 슈퍼마켓"]
+  },
+  "vehicles": ["sedan", "hatchback", "suv", "taxi", "van", "bus"]
+}

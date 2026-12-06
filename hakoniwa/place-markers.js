@@ -14,7 +14,7 @@ export function readPlaceMarkers() {
   } catch {return [];}
 }
 
-export function installPlaceMarkers(game,{onRunMystery}={}) {
+export function installPlaceMarkers(game,{onRunMystery,onRunEraMystery,onRunTutorial,eraEngine,playerVehicle,phoneBooth}={}) {
   const panel=document.createElement('aside');
   panel.className='seoul-markers';
   panel.setAttribute('aria-label','개발자 탐험 모드');
@@ -38,6 +38,18 @@ export function installPlaceMarkers(game,{onRunMystery}={}) {
       <label class="file"><span>가져오기</span><input type="file" data-import accept=".json,application/json"></label>
     </div>
     <button type="button" data-run-mystery>테스트 이벤트 실행 (잃어버린 편지)</button>
+    <button type="button" data-run-era-mystery>시대전환 이벤트 (1988년의 전화)</button>
+    <button type="button" data-run-tutorial>튜토리얼 다시 시작</button>
+    <div class="seoul-dev-era" style="margin-top:6px">
+      <label>시대 전환 <select data-dev-era></select></label>
+      <label>차량 모델 <select data-dev-car-model></select></label>
+      <div class="seoul-marker-actions">
+        <button type="button" data-spawn-car>차량 생성</button>
+        <button type="button" data-remove-car>차량 제거</button>
+        <button type="button" data-export-cars>차량 JSON</button>
+        <button type="button" data-move-booth>공중전화 여기로 배치</button>
+      </div>
+    </div>
     <small data-status role="status"></small>`;
   document.body.append(panel);
   installBuildingInspector(panel,game);
@@ -73,8 +85,11 @@ export function installPlaceMarkers(game,{onRunMystery}={}) {
     const renderInfo=game.renderer?.info?.render;
     const calls=renderInfo?.calls??0;
     const triangles=renderInfo?.triangles??0;
-    location.textContent=`${world.scene.name}\n${geo.lat.toFixed(7)}, ${geo.lon.toFixed(7)}\nX ${x.toFixed(1)} · Y ${y.toFixed(1)} · Z ${z.toFixed(1)} m\n지형 높이 ${groundY.toFixed(1)}m · FPS ${fps||'—'}\n드로우 ${calls} · 폴리곤 ${triangles.toLocaleString()}\n캐릭터 ${heading.toFixed(0)}° · 카메라 ${cameraHeading.toFixed(0)}°`;
-    return {...geo,region:world.scene.name,playerHeading:heading,cameraDirection:direction.toArray(),
+    const eraLabel=eraEngine?` · ${eraEngine.getEraId()}년`:'';
+    const car=playerVehicle?.getDrivingVehicle()||playerVehicle?.getVehicles()?.[0];
+    const carInfo=car?`\n차량 ${car.label}: X ${car.x.toFixed(1)} · Z ${car.z.toFixed(1)} (${car.status})`:'';
+    location.textContent=`${world.scene.name}${eraLabel}\n${geo.lat.toFixed(7)}, ${geo.lon.toFixed(7)}\nX ${x.toFixed(1)} · Y ${y.toFixed(1)} · Z ${z.toFixed(1)} m\n지형 높이 ${groundY.toFixed(1)}m · FPS ${fps||'—'}\n드로우 ${calls} · 폴리곤 ${triangles.toLocaleString()}\n캐릭터 ${heading.toFixed(0)}° · 카메라 ${cameraHeading.toFixed(0)}°${carInfo}`;
+    return {...geo,region:world.scene.name,eraId:eraEngine?.getEraId?.()??'2026',playerHeading:heading,cameraDirection:direction.toArray(),
       time:document.getElementById('time-label')?.textContent??'15:00',
       weather:document.getElementById('weather')?.value??'clear',
       local:{x,y,z},groundY};
@@ -161,6 +176,49 @@ export function installPlaceMarkers(game,{onRunMystery}={}) {
   panel.querySelector('[data-run-mystery]').onclick=()=>{
     onRunMystery?.();
     status.textContent='테스트 이벤트(잃어버린 편지)를 시작했습니다.';
+  };
+  panel.querySelector('[data-run-era-mystery]').onclick=()=>{
+    onRunEraMystery?.();
+    status.textContent='시대전환 이벤트(1988년의 전화)를 시작했습니다.';
+  };
+  panel.querySelector('[data-run-tutorial]').onclick=()=>{
+    onRunTutorial?.();
+    status.textContent='튜토리얼을 처음부터 다시 시작했습니다.';
+  };
+  const devEra=panel.querySelector('[data-dev-era]');
+  if(eraEngine && devEra) {
+    devEra.replaceChildren(...eraEngine.listEras().map(e=>new Option(`${e.year}년 · ${e.name}`,e.id)));
+    devEra.value=eraEngine.getEraId();
+    devEra.onchange=()=>{eraEngine.setEra(devEra.value);status.textContent=`${devEra.value}년 테마로 전환했습니다.`;};
+  }
+  const devCarModel=panel.querySelector('[data-dev-car-model]');
+  if(devCarModel) {
+    devCarModel.replaceChildren(...['sedan','taxi','suv','hatchback','crossover','van'].map(m=>new Option(m,m)));
+  }
+  panel.querySelector('[data-spawn-car]').onclick=async()=>{
+    if(!playerVehicle||!game.world) return;
+    const p=game.player.position;
+    await playerVehicle.spawnVehicle(devCarModel.value,p.x+4,p.z-4,game.player.rotation.y,'Available');
+    status.textContent=`${devCarModel.value} 차량을 생성했습니다.`;
+  };
+  panel.querySelector('[data-remove-car]').onclick=()=>{
+    if(playerVehicle?.removeActive()) status.textContent='차량을 제거했습니다.';
+  };
+  panel.querySelector('[data-export-cars]').onclick=()=>{
+    if(!playerVehicle) return;
+    const data={format:'seoul-life-vehicles-v1',eraId:eraEngine?.getEraId?.()??'2026',vehicles:playerVehicle.exportVehicles()};
+    const href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}));
+    const link=document.createElement('a');
+    link.href=href;
+    link.download='seoul-life.vehicles.json';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(href),1000);
+  };
+  panel.querySelector('[data-move-booth]').onclick=()=>{
+    const point=refresh();
+    if(!point||!phoneBooth) return;
+    phoneBooth.moveBoothTo(point.lat,point.lon);
+    status.textContent='공중전화박스를 현재 위치로 이동했습니다.';
   };
   panel.querySelector('[data-go]').onclick=()=>{
     const marker=records[Number(list.value)];

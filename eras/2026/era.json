@@ -1,0 +1,14 @@
+{
+  "format": "seoul-life-era-v1",
+  "id": "2026",
+  "year": 2026,
+  "name": "2026년 현재 서울",
+  "mode": "era-experience",
+  "description": "현대 중계동 학원가와 아파트 단지의 익숙한 풍경입니다.",
+  "filter": "none",
+  "signs": {
+    "academy": ["생각하는 수학", "미래 영어학원", "한빛 과학", "다온 국어", "올바른 논술", "집중 스터디카페", "꿈나무 미술"],
+    "street": ["24시 편의점", "무인 아이스크림", "느린 오후 카페", "우리동네 약국", "하루 김밥", "다정 베이커리", "중계 문구"]
+  },
+  "vehicles": ["sedan", "suv", "crossover", "hatchback", "taxi", "van", "bus"]
+}

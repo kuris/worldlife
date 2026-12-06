@@ -33,7 +33,7 @@ export function installStreetAudio(game, start, musicForWorld, spatialSource = n
   const voiceAudio = new Audio();
   voiceAudio.preload = 'none';
 
-  let ctx, effects, music, master, analyser, meter, beds, steps, birds;
+  let ctx, effects, music, master, analyser, meter, beds, steps, birds, engineOsc, engineGain;
   let trackPath = '', nextBird = 0, playedSteps = 0, surfaceSound = '', rainActive = false;
   const rng = random(620109);
   const storeSettings = () => {try {localStorage.setItem(KEY, JSON.stringify(settings));} catch {}};
@@ -101,6 +101,16 @@ export function installStreetAudio(game, start, musicForWorld, spatialSource = n
     }));
     birds = [buffer(sparrow(rng)),buffer(sparrow(rng))];
     nextBird=ctx.currentTime+4;
+    engineOsc = ctx.createOscillator();
+    engineOsc.type = 'sawtooth';
+    engineOsc.frequency.value = 58;
+    const engineFilter = ctx.createBiquadFilter();
+    engineFilter.type = 'lowpass';
+    engineFilter.frequency.value = 180;
+    engineGain = ctx.createGain();
+    engineGain.gain.value = 0;
+    engineOsc.connect(engineFilter).connect(engineGain).connect(effects);
+    engineOsc.start();
     setInterval(sync,220);
   }
 
@@ -190,14 +200,22 @@ export function installStreetAudio(game, start, musicForWorld, spatialSource = n
       if(ctx?.state!=='running' || settings.muted || !settings.effects) return false;
       const osc=ctx.createOscillator();
       const gain=ctx.createGain();
-      osc.type=kind==='knock'?'triangle':'sine';
-      osc.frequency.value=kind==='knock'?180:kind==='clue'?660:520;
-      gain.gain.setValueAtTime(0.14,ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.28);
+      osc.type=kind==='knock'?'triangle':kind==='horn'?'sawtooth':'sine';
+      osc.frequency.value=kind==='knock'?180:kind==='horn'?340:kind==='start'?120:kind==='door'?150:kind==='pickup'?440:kind==='dtmf'?770:kind==='ring'?480:kind==='clue'?660:520;
+      const dur=kind==='horn'?0.22:kind==='dtmf'?0.08:kind==='ring'?0.45:0.28;
+      gain.gain.setValueAtTime(kind==='horn'?0.16:0.14,ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+dur);
       osc.connect(gain).connect(effects);
       osc.start();
-      osc.stop(ctx.currentTime+0.3);
+      osc.stop(ctx.currentTime+dur+0.02);
       return true;
+    },
+    syncVehicleAudio({ driving = false, speedRatio = 0, event = null } = {}) {
+      if (event) this.playCue(event);
+      if (!engineGain || !engineOsc || ctx?.state !== 'running') return;
+      const active = driving && !settings.muted && settings.effects > 0;
+      engineGain.gain.setTargetAtTime(active ? 0.04 + speedRatio * 0.07 : 0, ctx.currentTime, 0.08);
+      engineOsc.frequency.setTargetAtTime(55 + speedRatio * 95, ctx.currentTime, 0.08);
     },
     get status() {
       if(analyser) analyser.getFloatTimeDomainData(meter);

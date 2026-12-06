@@ -21,5 +21,11 @@
     "lat": 37.6506547,
     "lon": 127.0767397
   },
+  "payphone": {
+    "fictional": true,
+    "lat": 37.64928,
+    "lon": 127.08088,
+    "supportedYears": ["1988", "2026"]
+  },
   "license": "Map data © OpenStreetMap contributors (ODbL); Building supplement © Overture Maps Foundation"
 }

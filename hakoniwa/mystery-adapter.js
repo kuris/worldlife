@@ -7,7 +7,8 @@ import { createLocalCoordinates } from './geo-engine.js';
  * Runs data-driven JSON mystery test scenarios (e.g. Lost Letter) using WGS84 coordinates
  * and exposes interactive actors/clues for InteractionSystem.
  */
-export function createMysteryAdapter(game, scenarioData, { onCue, beacon } = {}) {
+export function createMysteryAdapter(game, defaultScenario, { onCue, beacon, eraEngine } = {}) {
+  let scenarioData = defaultScenario;
   let active = false;
   let completed = false;
   let stepIndex = 0;
@@ -102,15 +103,20 @@ export function createMysteryAdapter(game, scenarioData, { onCue, beacon } = {})
       : (step?.label || '');
     if (active && !completed && step) beacon?.setTarget(step.x, step.z);
     else if (active && completed) beacon?.hide();
+    if (letterMesh) letterMesh.visible = active && !completed && step?.kind === 'clue' && (!step.era || step.era === eraEngine?.getEraId?.());
     if (message) el.querySelector('[data-m-msg]').textContent = message;
   }
 
-  function start() {
-    if (game.world !== world) buildProps(game.world);
+  function start(customScenario = null) {
+    if (customScenario) {
+      scenarioData = customScenario;
+      buildProps(game.world);
+    } else if (game.world !== world) {
+      buildProps(game.world);
+    }
     active = true;
     completed = false;
     stepIndex = 0;
-    if (letterMesh) letterMesh.visible = true;
     renderBanner('첫 번째 목표 지점으로 이동하세요.');
   }
 
@@ -126,6 +132,9 @@ export function createMysteryAdapter(game, scenarioData, { onCue, beacon } = {})
     if (!active || completed || !resolvedSteps.length) return;
     const step = resolvedSteps[stepIndex];
     if (!step) return;
+    if (letterMesh) {
+      letterMesh.visible = step.kind === 'clue' && (!step.era || step.era === eraEngine?.getEraId?.());
+    }
     if (step.kind === 'proximity') {
       const p = game.player.position;
       if (Math.hypot(p.x - step.x, p.z - step.z) <= (step.radius || 18)) {
@@ -138,6 +147,12 @@ export function createMysteryAdapter(game, scenarioData, { onCue, beacon } = {})
           renderBanner(step.message || '');
         }
       }
+    } else if (step.kind === 'era') {
+      if (eraEngine?.getEraId?.() === step.targetEra) {
+        onCue?.('clue');
+        stepIndex++;
+        renderBanner(step.message || '');
+      }
     }
   }
 
@@ -145,6 +160,7 @@ export function createMysteryAdapter(game, scenarioData, { onCue, beacon } = {})
     if (!active || completed) return [];
     const step = resolvedSteps[stepIndex];
     if (!step || (step.kind !== 'interact' && step.kind !== 'clue')) return [];
+    if (step.era && eraEngine?.getEraId?.() !== step.era) return [];
     return [{
       id: `mystery-${step.id}`,
       type: step.kind === 'clue' ? 'clue' : 'npc',

@@ -63,7 +63,7 @@ export function createGame(view, { onStatus = () => {}, onAutoLight = () => {}, 
 
   let world = null, policy = 'free', spawn = null, following = true, cameraMode = 'follow';
   let mixer = null, actions = {}, active = null, mode = null, model = null, modelTurn = 0, loadVersion = 0;
-  let velocity = 0, grounded = true, jumpRequested = false, recording = null, avatarCredit = '';
+  let velocity = 0, grounded = true, jumpRequested = false, recording = null, avatarCredit = '', inputEnabled = true, interiorBounds = null;
   const keys = new Set();
   const virtualInput = { mx: 0, mz: 0, run: false };
 
@@ -78,6 +78,9 @@ export function createGame(view, { onStatus = () => {}, onAutoLight = () => {}, 
   }
   const surface = () => world.surface;
   function free(x, z, y) {
+    if (interiorBounds) {
+      return Math.abs(x - interiorBounds.cx) <= interiorBounds.halfW && Math.abs(z - interiorBounds.cz) <= interiorBounds.halfD;
+    }
     const s = surface();
     if (!s.canWalk(x, z, y, policy)) return false;
     const r = 0.35;                                                      // keep a body's width away from buildings
@@ -89,6 +92,7 @@ export function createGame(view, { onStatus = () => {}, onAutoLight = () => {}, 
   }
   // how far you can go from (x, z) in the direction (dx, dz) without hitting a building
   function clearRun(x, z, dx, dz, limit) {
+    if (interiorBounds) return limit;
     const s = surface();
     for (let d = 0.5; d <= limit; d += 0.5) {
       const px = x + dx * d, pz = z + dz * d;
@@ -336,7 +340,7 @@ export function createGame(view, { onStatus = () => {}, onAutoLight = () => {}, 
       let mx = virtualInput.mx, mz = virtualInput.mz;
       for (const code of keys) if (MOVE_KEYS[code]) { mx += MOVE_KEYS[code][0]; mz += MOVE_KEYS[code][1]; }
       const run = virtualInput.run || keys.has('ShiftLeft') || keys.has('ShiftRight'), moving = Boolean(mx || mz);
-      if (spawn) {
+      if (spawn && inputEnabled) {
         let travelled = 0;
         if (jumpRequested && grounded) { velocity = 6.2; grounded = false; }
         jumpRequested = false;
@@ -352,7 +356,7 @@ export function createGame(view, { onStatus = () => {}, onAutoLight = () => {}, 
           // trying to move but not moving at all means stuck: put the player at a nearby place with room
           if (player.position.x === x && player.position.z === z) { if ((stuckTime += dt) > 0.5 && !surface().roomy(x, z, policy)) { const out = surface().nearestFree(x, z, policy); if (out) { player.position.set(out[0], surface().groundAt(out[0], out[1], null), out[1]); } stuckTime = 0; } } else stuckTime = 0;
         }
-        const groundY = surface().groundAt(player.position.x, player.position.z, player.position.y);
+        const groundY = interiorBounds ? interiorBounds.y : surface().groundAt(player.position.x, player.position.z, player.position.y);
         if (!grounded) { velocity -= 16 * dt; player.position.y += velocity * dt; if (player.position.y <= groundY) { grounded = true; velocity = 0; } }
         if (grounded) player.position.y += (groundY - player.position.y) * Math.min(1, dt * 18);
         // Underfoot effects: running kicks up particles that suit the ground, landing scatters them in a ring
@@ -370,7 +374,7 @@ export function createGame(view, { onStatus = () => {}, onAutoLight = () => {}, 
       }
       mixer?.update(dt);
       puffs.userData.update(dt);
-      if (following && spawn) {
+      if (following && spawn && inputEnabled) {
         if (cameraMode === 'follow') {
           const r = rig.update({ x: player.position.x, y: player.position.y, z: player.position.z, heading }, dt, { grounded });
           shift.set(r.cameraDelta.x, r.cameraDelta.y, r.cameraDelta.z);
@@ -405,7 +409,8 @@ export function createGame(view, { onStatus = () => {}, onAutoLight = () => {}, 
     controls.update();
     if (world) {                                                              // Keep the camera above the ground and the water (when following and when orbiting). Also lift it by what the near clipping plane needs
       const s = surface(), reach = camera.near * 1.3 + 0.6; let floor = -Infinity;
-      for (const [ox, oz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = camera.position.x + ox * reach, z = camera.position.z + oz * reach; floor = Math.max(floor, s.wet.at(x, z) ? s.originalAt(x, z) : s.heightAt(x, z)); }
+      if (interiorBounds) floor = interiorBounds.y;
+      else for (const [ox, oz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = camera.position.x + ox * reach, z = camera.position.z + oz * reach; floor = Math.max(floor, s.wet.at(x, z) ? s.originalAt(x, z) : s.heightAt(x, z)); }
       floor += 0.45 + camera.near * 0.75;
       if (camera.position.y < floor) camera.position.y = floor;
     }
@@ -460,7 +465,24 @@ export function createGame(view, { onStatus = () => {}, onAutoLight = () => {}, 
     setPolicy(next) { policy = next; if (world && !surface().canWalk(player.position.x, player.position.z, player.position.y, policy)) { const out = surface().nearestFree(player.position.x, player.position.z, policy); if (out) player.position.set(out[0], surface().groundAt(out[0], out[1], null), out[1]); else resetPosition(); } },
     setMoveInput(mx = 0, mz = 0, run = virtualInput.run) { virtualInput.mx = mx; virtualInput.mz = mz; virtualInput.run = Boolean(run); },
     setRun(run) { virtualInput.run = Boolean(run); },
-    jump() { if (grounded) jumpRequested = true; },
+    setInputEnabled(enabled) { inputEnabled = Boolean(enabled); if (!inputEnabled) { keys.clear(); jumpRequested = false; } },
+    get inputEnabled() { return inputEnabled; },
+    setInteriorBounds(bounds) {
+      interiorBounds = bounds || null;
+      if (interiorBounds) {
+        controls.maxDistance = 6.2;
+        player.position.set(interiorBounds.cx, interiorBounds.y, interiorBounds.cz + interiorBounds.halfD - 1.1);
+        player.rotation.y = heading = Math.PI;
+        controls.target.set(interiorBounds.cx, interiorBounds.y + 1.3, interiorBounds.cz + interiorBounds.halfD - 1.1);
+        camera.position.set(interiorBounds.cx, interiorBounds.y + 2.1, interiorBounds.cz + interiorBounds.halfD + 1.4);
+        rig.reset({ x: player.position.x, y: player.position.y, z: player.position.z, heading });
+        controls.update();
+      } else {
+        controls.maxDistance = 60;
+      }
+    },
+    get interiorBounds() { return interiorBounds; },
+    jump() { if (grounded && inputEnabled) jumpRequested = true; },
     gpu, get world() { return world; }, get following() { return following; }, get cameraMode() { return cameraMode; }, get recording() { return recording; }, renderOnce: () => frame(performance.now()) };
   return api;
 }

@@ -1,0 +1,14 @@
+{
+  "format": "seoul-life-era-v1",
+  "id": "1988",
+  "year": 1988,
+  "name": "1988년 서울 감성",
+  "mode": "era-experience",
+  "description": "현행 지도 위에서 1980년대 후반 동네 상점과 따뜻한 필름 색감을 체험하는 시대 체험 모드입니다.",
+  "filter": "sepia(0.22) saturate(1.12) contrast(1.04) brightness(0.98)",
+  "signs": {
+    "academy": ["대일 보습학원", "중앙 주산학원", "한길 속셈학원", "새싹 피아노", "청룡 태권도", "서울 서예교실", "명문 독서실"],
+    "street": ["동네 만화방", "태양 오락실", "현대 전파사", "삼거리 연탄", "은하 음악다방", "진로 슈퍼", "제일 문방구"]
+  },
+  "vehicles": ["sedan", "hatchback", "van", "taxi", "bus"]
+}

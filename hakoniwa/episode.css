@@ -21,3 +21,9 @@
 .seoul-interact-dialog p{margin:0 0 8px;font-size:13px;color:#1c2b30}
 .seoul-mystery-banner{position:fixed;top:86px;left:50%;transform:translateX(-50%);z-index:2;display:grid;gap:2px;padding:8px 14px;text-align:center;background:#1d333ef0;color:#f5f9fa;border:1px solid #598598;border-radius:10px;font-size:12px;pointer-events:none}
 .seoul-mystery-banner small{color:#bde0ec}
+.seoul-tutorial-banner{position:fixed;top:86px;left:50%;transform:translateX(-50%);z-index:3;width:min(92vw,440px);padding:10px 14px;background:#162d38f2;color:#f4f9fa;border:1px solid #ff6b81;border-radius:10px;box-shadow:0 8px 24px #0e1e2660;font-size:12px}
+.seoul-tutorial-banner[hidden],body.photo .seoul-tutorial-banner{display:none}
+.seoul-tutorial-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.seoul-tutorial-head strong{color:#ffd166;font-size:13px}
+.seoul-tutorial-head button{padding:2px 8px;font-size:11px;background:#274757;color:#fff;border:1px solid #598598;border-radius:6px}
+.seoul-tutorial-banner p{margin:0;line-height:1.45}

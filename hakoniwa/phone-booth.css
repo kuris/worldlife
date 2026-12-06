@@ -1,0 +1,118 @@
+.seoul-payphone-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  background: #0d1d2499;
+  padding: 16px;
+}
+.seoul-payphone-modal[hidden] {
+  display: none;
+}
+.seoul-payphone-card {
+  width: min(100%, 330px);
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: #17362b;
+  color: #f4f7f2;
+  border: 2px solid #74a892;
+  box-shadow: 0 16px 48px #07120e99;
+}
+.seoul-payphone-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.seoul-payphone-card h2 {
+  margin: 0;
+  font-size: 15px;
+  color: #d9efe4;
+}
+.seoul-payphone-display {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #0c1f18;
+  border: 1px solid #3d6d5a;
+  font-family: ui-monospace, monospace;
+  margin-bottom: 12px;
+}
+.seoul-payphone-display strong {
+  font-size: 22px;
+  letter-spacing: 0.18em;
+  color: #9ef0c8;
+}
+.seoul-payphone-display small {
+  font-size: 11px;
+  color: #8ebaa7;
+}
+.seoul-payphone-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.seoul-payphone-keypad button {
+  padding: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  background: #244d3e;
+  color: #fff;
+  border: 1px solid #518672;
+  border-radius: 8px;
+}
+.seoul-payphone-keypad button:hover {
+  background: #2f6350;
+}
+.seoul-payphone-presets {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.seoul-payphone-presets button {
+  flex: 1;
+  padding: 6px;
+  font-size: 12px;
+  background: #1d4134;
+  color: #d7efe4;
+  border: 1px solid #497c68;
+  border-radius: 6px;
+}
+.seoul-payphone-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.seoul-payphone-actions button {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+.seoul-payphone-actions [data-dial-connect] {
+  background: #e59a38;
+  border-color: #e59a38;
+  color: #16241e;
+}
+.seoul-payphone-status {
+  display: block;
+  min-height: 18px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: #ffd166;
+}
+.seoul-timewarp-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  background: #f5efe0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+.seoul-timewarp-fade.active {
+  opacity: 0.92;
+}

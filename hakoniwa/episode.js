@@ -9,15 +9,21 @@ export function createEpisodeMenu() {
     <div class="seoul-start-card">
       <p>SEOUL LIFE</p>
       <h1>서울 라이프</h1>
-      <p class="seoul-episode-title">Episode 01 — 중계동 산책</p>
-      <button type="button" data-start-walk disabled>중계동 산책 시작</button>
+      <p class="seoul-episode-title">익숙한 거리, 새로운 이야기.</p>
+      <button type="button" data-start-walk disabled>새 게임 (튜토리얼)</button>
       <div class="seoul-start-options">
-        <button type="button" data-open="mystery" disabled>미스터리 테스트: 잃어버린 편지</button>
-        <button type="button" data-open="engine" disabled>지역 생성 · 환경 설정</button>
-        <button type="button" data-open="geo" disabled>위치 · 좌표 설정</button>
+        <button type="button" data-open="free" disabled>자유 탐험</button>
+        <button type="button" data-open="mystery" disabled>미스터리: 잃어버린 편지</button>
+        <button type="button" data-open="era-mystery" disabled>시대전환: 1988년의 전화</button>
+        <button type="button" data-open="engine" disabled>지역 · 시대 · 설정</button>
+        <button type="button" data-open="geo" disabled>위치 · 좌표 선택</button>
       </div>
-      <details><summary>조작 방법</summary><p>WASD 이동 · Shift 달리기 · Space 점프 · E 상호작용<br>마우스 시점 이동 · V 시점 전환 · F2 개발자 모드 · H 사진 모드</p></details>
-      <details><summary>출처 및 라이선스</summary><p>지도 © OpenStreetMap (ODbL) · 건물 보강 Overture Maps<br>기반 엔진 HakoniwaCity (MIT) · 환경 참고 Seoultrain (MIT)<br>기본 캐릭터 Quaternius (CC0 1.0)</p></details>
+      <div class="seoul-era-picker" style="margin-top:10px;display:flex;gap:6px;align-items:center;font-size:12px">
+        <label style="margin:0;flex:1">시대 선택 <select data-start-era></select></label>
+        <label style="margin:0;display:flex;gap:4px;align-items:center"><input type="checkbox" data-start-filter checked> 시대 필터</label>
+      </div>
+      <details><summary>조작 방법</summary><p>도보: WASD 이동 · Shift 달리기 · Space 점프 · E 조사/탑승<br>차량: W/S 가속·후진 · A/D 조향 · Space 브레이크 · V 시점 · R 복구 · E 하차<br>기타: F2 개발자 모드 · H 사진 모드</p></details>
+      <details><summary>출처 및 라이선스</summary><p>지도 © OpenStreetMap (ODbL) · 건물 보강 Overture Maps<br>기반 엔진 HakoniwaCity (MIT) · 환경 참고 Seoultrain (MIT)<br>캐릭터·차량 Quaternius / Worldhood (CC0 1.0 / MIT)</p></details>
       <p data-load role="status">중계동 지도를 불러오는 중입니다.</p>
     </div>`;
   document.body.append(menu);
@@ -33,7 +39,7 @@ export function createEpisodeMenu() {
   return menu;
 }
 
-export function connectWalkEpisode(menu,{game,state},raw,route,{onStartMystery,beacon,isMysteryActive}={}) {
+export function connectWalkEpisode(menu,{game,state},raw,route,{onStartTutorial,onStartMystery,onStartEraMystery,beacon,isMysteryActive,isTutorialActive,eraEngine}={}) {
   const start=placeOf(raw,route.start.lat,route.start.lon);
   const goal=placeOf(raw,route.destination.lat,route.destination.lon);
   const CAMERA_ORDER=['follow','first','quarter','orbit'];
@@ -63,7 +69,26 @@ export function connectWalkEpisode(menu,{game,state},raw,route,{onStartMystery,b
   if(menu) {
     menu.querySelector('[data-load]').textContent='진로대림아파트 앞에서 출발합니다.';
     for(const item of menu.querySelectorAll('button')) item.disabled=false;
+    const eraSelect=menu.querySelector('[data-start-era]');
+    const filterCheck=menu.querySelector('[data-start-filter]');
+    if(eraEngine && eraSelect) {
+      eraSelect.replaceChildren(...eraEngine.listEras().map(e=>new Option(`${e.year}년 · ${e.name}`,e.id)));
+      eraSelect.value=eraEngine.getEraId();
+      eraSelect.onchange=()=>eraEngine.setEra(eraSelect.value);
+    }
+    if(eraEngine && filterCheck) {
+      filterCheck.checked=eraEngine.isFilterEnabled();
+      filterCheck.onchange=()=>eraEngine.setFilterEnabled(filterCheck.checked);
+    }
     menu.querySelector('[data-start-walk]').onclick=()=>{
+      game.goTo(...start);
+      arrived=false;
+      close();
+      document.getElementById('panel').classList.add('closed');
+      onStartTutorial?.();
+      game.canvas.focus();
+    };
+    menu.querySelector('[data-open=free]').onclick=()=>{
       game.goTo(...start);
       arrived=false;
       close();
@@ -76,6 +101,14 @@ export function connectWalkEpisode(menu,{game,state},raw,route,{onStartMystery,b
       close();
       document.getElementById('panel').classList.add('closed');
       onStartMystery?.();
+      game.canvas.focus();
+    };
+    menu.querySelector('[data-open=era-mystery]').onclick=()=>{
+      game.goTo(...start);
+      arrived=false;
+      close();
+      document.getElementById('panel').classList.add('closed');
+      onStartEraMystery?.();
       game.canvas.focus();
     };
     menu.querySelector('[data-open=engine]').onclick=()=>{
@@ -95,7 +128,7 @@ export function connectWalkEpisode(menu,{game,state},raw,route,{onStartMystery,b
     const distance=Math.hypot(x-goal[0],z-goal[1]);
     if(distance<=12) arrived=true;
     if(Math.hypot(x-start[0],z-start[1])<=3) arrived=false;
-    if(!isMysteryActive?.()) {
+    if(!isMysteryActive?.() && !isTutorialActive?.()) {
       if(arrived) beacon?.hide();
       else beacon?.setTarget(goal[0],goal[1]);
     }
@@ -103,6 +136,7 @@ export function connectWalkEpisode(menu,{game,state},raw,route,{onStartMystery,b
     const timeText=document.getElementById('time-label')?.textContent??'15:00';
     const weatherKey=document.getElementById('weather')?.value??'clear';
     const camLabel=CAMERA_LABELS[game.cameraMode??'follow']??'3인칭';
-    meta.textContent=`${timeText} · ${WEATHER_LABELS[weatherKey]??weatherKey} · 시점 ${camLabel} (V)`;
+    const eraYear=eraEngine?.getEraId?.()??'2026';
+    meta.textContent=`${eraYear}년 · ${timeText} · ${WEATHER_LABELS[weatherKey]??weatherKey} · 시점 ${camLabel} (V)`;
   },250);
 }

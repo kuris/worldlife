@@ -15,8 +15,15 @@ import { installInteractionSystem } from './interaction-system.js';
 import { installCharacterManager } from './character-manager.js';
 import { installMobileControls } from './mobile-controls.js';
 import { createGoalBeacon } from './goal-beacon.js';
+import { createEraEngine } from './era-engine.js';
+import { createPlayerVehicleSystem } from './player-vehicle.js';
+import { createTutorialSystem } from './tutorial.js';
+import { createPhoneBoothSystem } from './phone-booth.js';
+import { createShopInteriorSystem } from './shop-interior.js';
 import audio from '../data/nowon/junggye/audio.json';
 import lostLetterScenario from '../data/nowon/junggye/scenario-lost-letter.json';
+import eraCallScenario from '../data/nowon/junggye/scenario-1988-call.json';
+import regionConfig from '../data/nowon/junggye/region.json';
 import route from '../data/nowon/junggye/route.json';
 import map from '../data/nowon/junggye/raw/overpass.json';
 import land from '../data/nowon/junggye/raw/land-use.json';
@@ -45,25 +52,61 @@ try {
     const audioController=installStreetAudio(game,menu?.querySelector('[data-start-walk]'),
       ()=>state.raw===raw?audio.music:{},traffic);
     const beacon=createGoalBeacon(game);
-    const mystery=createMysteryAdapter(game,lostLetterScenario,{onCue:kind=>audioController.playCue(kind),beacon});
-    const interactions=installInteractionSystem(game,[mystery,furniture,pedestrians],{onVoice:path=>audioController.playVoice(path)});
+    const eraEngine=createEraEngine(game);
+    const phoneBooth=createPhoneBoothSystem(game,{
+      eraEngine,
+      initialCoords:regionConfig.payphone?{lat:regionConfig.payphone.lat,lon:regionConfig.payphone.lon}:undefined,
+      supportedYears:regionConfig.payphone?.supportedYears,
+      onAudioCue:kind=>audioController.playCue(kind)
+    });
+    const shopInterior=createShopInteriorSystem(game,{
+      eraEngine,
+      onAudioCue:kind=>audioController.playCue(kind)
+    });
+    const goalPos=placeOf(raw,route.destination.lat,route.destination.lon);
+    const playerVehicle=createPlayerVehicleSystem(game,{
+      goalProvider:()=>goalPos?{x:goalPos[0],z:goalPos[1]}:null,
+      onDriveAudio:state=>audioController.syncVehicleAudio(state)
+    });
+    const tutorial=createTutorialSystem(game,{
+      playerVehicle,
+      beacon,
+      goalPos:goalPos?{x:goalPos[0],z:goalPos[1]}:null
+    });
+    const mystery=createMysteryAdapter(game,lostLetterScenario,{onCue:kind=>audioController.playCue(kind),beacon,eraEngine});
+    const interactions=installInteractionSystem(game,[playerVehicle,shopInterior,phoneBooth,mystery,furniture,pedestrians],{
+      onVoice:path=>audioController.playVoice(path),
+      onTrigger:item=>tutorial.notifyInteraction(item)
+    });
     const characterManager=installCharacterManager(game,{pedestrians,traffic});
     const mobileControls=installMobileControls(game);
     characterManager.reapply();
     installGeoPanel(game);
-    installPlaceMarkers(game,{onRunMystery:()=>mystery.start()});
+    installPlaceMarkers(game,{
+      onRunMystery:()=>mystery.start(lostLetterScenario),
+      onRunEraMystery:()=>mystery.start(eraCallScenario),
+      onRunTutorial:()=>tutorial.start(true),
+      eraEngine,
+      playerVehicle,
+      phoneBooth
+    });
     installMinimap(game,()=>state.raw===raw?route:null,()=>beacon.getTarget());
     globalThis.hakoniwa.audio=audioController;
-    globalThis.hakoniwa.phase2={pedestrians,traffic,furniture,mystery,interactions,characterManager,beacon};
+    globalThis.hakoniwa.phase2={pedestrians,traffic,furniture,mystery,interactions,characterManager,beacon,eraEngine,playerVehicle,tutorial,phoneBooth,shopInterior};
     let lastTick=performance.now();
     function tickPhase2(now) {
       const dt=Math.min(0.05,Math.max(0,(now-lastTick)/1000));
       lastTick=now;
       if(game.world) {
+        eraEngine.update();
+        phoneBooth.update();
+        shopInterior.update(dt);
         furniture.update();
         traffic.update(dt);
         pedestrians.update(dt);
+        playerVehicle.update(dt);
         mystery.update(dt);
+        tutorial.update(dt);
         interactions.update();
         beacon.update(dt);
       }
@@ -76,9 +119,13 @@ try {
     const start=placeOf(raw,route.start.lat,route.start.lon);
     game.goTo(...start);
     connectWalkEpisode(menu,globalThis.hakoniwa,raw,route,{
-      onStartMystery:()=>globalThis.hakoniwa.phase2?.mystery.start(),
+      onStartTutorial:()=>globalThis.hakoniwa.phase2?.tutorial.start(true),
+      onStartMystery:()=>globalThis.hakoniwa.phase2?.mystery.start(lostLetterScenario),
+      onStartEraMystery:()=>globalThis.hakoniwa.phase2?.mystery.start(eraCallScenario),
       beacon:globalThis.hakoniwa.phase2?.beacon,
-      isMysteryActive:()=>Boolean(globalThis.hakoniwa.phase2?.mystery.getState().active)
+      isMysteryActive:()=>Boolean(globalThis.hakoniwa.phase2?.mystery.getState().active),
+      isTutorialActive:()=>Boolean(globalThis.hakoniwa.phase2?.tutorial.isActive()),
+      eraEngine:globalThis.hakoniwa.phase2?.eraEngine
     });
     const reset=document.getElementById('reset');
     const upstreamReset=reset.onclick;
