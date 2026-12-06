@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { C } from './src/surface.js';
 
 function createRng(seed = 900114) {
@@ -11,66 +12,19 @@ function createRng(seed = 900114) {
   };
 }
 
-const VEHICLE_SPECS = {
-  sedan: { length: 4.3, width: 1.78, height: 1.42, colors: ['#e8ecef', '#2f3a45', '#8c97a3', '#1f3652', '#4c5259'], speed: 10.5 },
-  suv: { length: 4.6, width: 1.88, height: 1.68, colors: ['#1f2429', '#d8dde2', '#525b63', '#2e473b'], speed: 10.0 },
-  taxi: { length: 4.3, width: 1.78, height: 1.44, colors: ['#f28c28', '#cfd6dc'], speed: 11.0 },
-  van: { length: 4.4, width: 1.75, height: 1.92, colors: ['#f4f6f7', '#3f699c'], speed: 9.0 },
-  bus: { length: 8.8, width: 2.35, height: 2.95, colors: ['#295ea8', '#3c8c5c'], speed: 8.2 }
+const VEHICLE_TYPES = {
+  sedan: { file: 'sedan.glb', length: 4.3, speed: 10.5 },
+  hatchback: { file: 'hatchback.glb', length: 4.0, speed: 10.5 },
+  crossover: { file: 'crossover.glb', length: 4.4, speed: 10.2 },
+  suv: { file: 'suv.glb', length: 4.7, speed: 10.0 },
+  taxi: { file: 'taxi.glb', length: 4.4, speed: 11.0 },
+  van: { file: 'van.glb', length: 4.5, speed: 9.0 },
+  bus: { file: 'bus.glb', length: 9.2, speed: 8.2 }
 };
-
-function buildVehicleMesh(type, color, headMat, tailMat, glassMat, wheelMat) {
-  const spec = VEHICLE_SPECS[type];
-  const group = new THREE.Group();
-  const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.25 });
-
-  const lower = new THREE.Mesh(new THREE.BoxGeometry(spec.width, spec.height * 0.45, spec.length), bodyMat);
-  lower.position.y = 0.28 + spec.height * 0.225;
-  lower.castShadow = true;
-  lower.receiveShadow = true;
-  group.add(lower);
-
-  const cabinLen = type === 'bus' ? spec.length * 0.94 : type === 'van' ? spec.length * 0.72 : spec.length * 0.54;
-  const cabinZ = type === 'bus' ? 0 : -spec.length * 0.04;
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(spec.width * 0.9, spec.height * 0.44, cabinLen), bodyMat);
-  cabin.position.set(0, 0.28 + spec.height * 0.64, cabinZ);
-  cabin.castShadow = true;
-  group.add(cabin);
-
-  const wind = new THREE.Mesh(new THREE.BoxGeometry(spec.width * 0.92, spec.height * 0.28, cabinLen * 0.88), glassMat);
-  wind.position.set(0, 0.28 + spec.height * 0.64, cabinZ);
-  group.add(wind);
-
-  if (type === 'taxi') {
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.22), headMat);
-    cap.position.set(0, 0.28 + spec.height * 0.9, 0.1);
-    group.add(cap);
-  }
-
-  const wheelGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.22, 10);
-  wheelGeo.rotateZ(Math.PI / 2);
-  for (const wx of [-spec.width * 0.46, spec.width * 0.46]) {
-    for (const wz of [-spec.length * 0.3, spec.length * 0.3]) {
-      const wheel = new THREE.Mesh(wheelGeo, wheelMat);
-      wheel.position.set(wx, 0.3, wz);
-      group.add(wheel);
-    }
-  }
-
-  const lightGeo = new THREE.BoxGeometry(0.28, 0.12, 0.06);
-  for (const lx of [-spec.width * 0.34, spec.width * 0.34]) {
-    const head = new THREE.Mesh(lightGeo, headMat);
-    head.position.set(lx, 0.48, spec.length / 2 + 0.01);
-    const tail = new THREE.Mesh(lightGeo, tailMat);
-    tail.position.set(lx, 0.5, -spec.length / 2 - 0.01);
-    group.add(head, tail);
-  }
-  return group;
-}
 
 /**
  * Manages Korean right-hand-traffic moving vehicles and deterministic parked cars
- * on real road segments without modifying HakoniwaCity's core renderer.
+ * using open-source CC0 GLB vehicle models.
  */
 export function createTrafficSystem(game) {
   let group = null;
@@ -78,11 +32,50 @@ export function createTrafficSystem(game) {
   let vehicles = [];
   let parked = [];
   let density = 1;
+  let templatesPromise = null;
 
-  const glassMat = new THREE.MeshStandardMaterial({ color: '#1b2833', roughness: 0.15, metalness: 0.6 });
-  const wheelMat = new THREE.MeshStandardMaterial({ color: '#1e2124', roughness: 0.9 });
   const headMat = new THREE.MeshStandardMaterial({ color: '#fff4cf', emissive: '#ffe79e', emissiveIntensity: 0.1 });
   const tailMat = new THREE.MeshStandardMaterial({ color: '#a81c1c', emissive: '#ff2b2b', emissiveIntensity: 0.1 });
+
+  async function loadTemplates() {
+    if (templatesPromise) return templatesPromise;
+    const loader = new GLTFLoader();
+    const base = `${import.meta.env.BASE_URL}assets/vehicles/`;
+    templatesPromise = Promise.all(
+      Object.entries(VEHICLE_TYPES).map(async ([type, spec]) => {
+        const { scene } = await loader.loadAsync(`${base}${spec.file}`);
+        scene.traverse(obj => {
+          if (obj.isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+          }
+        });
+        const box = new THREE.Box3().setFromObject(scene);
+        return [type, { scene, minY: box.min.y, size: box.getSize(new THREE.Vector3()) }];
+      })
+    ).then(Object.fromEntries);
+    return templatesPromise;
+  }
+
+  function cloneVehicle(templates, type) {
+    const tpl = templates[type] || templates.sedan;
+    const wrapper = new THREE.Group();
+    const model = tpl.scene.clone(true);
+    model.position.y = -tpl.minY;
+    wrapper.add(model);
+
+    const w = tpl.size.x * 0.34;
+    const halfLen = tpl.size.z * 0.5;
+    const lightGeo = new THREE.BoxGeometry(0.24, 0.1, 0.05);
+    for (const lx of [-w, w]) {
+      const head = new THREE.Mesh(lightGeo, headMat);
+      head.position.set(lx, 0.52, halfLen + 0.02);
+      const tail = new THREE.Mesh(lightGeo, tailMat);
+      tail.position.set(lx, 0.55, -halfLen - 0.02);
+      wrapper.add(head, tail);
+    }
+    return wrapper;
+  }
 
   function extractDriveSegments(world) {
     const segments = [];
@@ -94,7 +87,6 @@ export function createTrafficSystem(game) {
         const len = Math.hypot(bx - ax, bz - az);
         if (len < 16) continue;
         const dx = (bx - ax) / len, dz = (bz - az) / len;
-        // Right-hand traffic: offset to right of travel direction (-dz, dx)
         const laneOffset = road.kind === 'arterial' ? 2.1 : 1.55;
         for (const dir of [1, -1]) {
           const tdx = dx * dir, tdz = dz * dir;
@@ -108,24 +100,33 @@ export function createTrafficSystem(game) {
     return segments;
   }
 
-  function populate(world) {
+  async function populate(world) {
     dispose();
     currentWorld = world;
     if (!world?.scene) return;
+    let templates;
+    try {
+      templates = await loadTemplates();
+    } catch (error) {
+      console.warn('Vehicle GLB load failed:', error);
+      return;
+    }
+    if (game.world !== world) return;
+
     group = new THREE.Group();
     group.name = 'SeoulTrafficSystem';
     const rng = createRng(436842535);
     const segments = extractDriveSegments(world);
-    const types = ['sedan', 'sedan', 'suv', 'taxi', 'van', 'bus'];
+    const arterialTypes = ['sedan', 'hatchback', 'crossover', 'suv', 'taxi', 'van', 'bus'];
+    const streetTypes = ['sedan', 'hatchback', 'crossover', 'suv', 'taxi', 'van'];
 
-    // Moving vehicles
     const maxVehicles = Math.min(36, Math.max(8, Math.floor(segments.length * 0.35)));
     for (let i = 0; i < maxVehicles && segments.length > 0; i++) {
       const seg = segments[Math.floor(rng() * segments.length)];
-      const type = seg.kind === 'arterial' ? types[Math.floor(rng() * types.length)] : types[Math.floor(rng() * 5)];
-      const spec = VEHICLE_SPECS[type];
-      const color = spec.colors[Math.floor(rng() * spec.colors.length)];
-      const mesh = buildVehicleMesh(type, color, headMat, tailMat, glassMat, wheelMat);
+      const pool = seg.kind === 'arterial' ? arterialTypes : streetTypes;
+      const type = pool[Math.floor(rng() * pool.length)];
+      const spec = VEHICLE_TYPES[type];
+      const mesh = cloneVehicle(templates, type);
       const t = rng();
       const x = seg.sx + (seg.ex - seg.sx) * t;
       const z = seg.sz + (seg.ez - seg.sz) * t;
@@ -139,7 +140,6 @@ export function createTrafficSystem(game) {
       });
     }
 
-    // Static parked vehicles on side streets/lots
     let parkedCount = 0;
     for (const road of world.scene.roads || []) {
       if (parkedCount >= 24) break;
@@ -153,10 +153,8 @@ export function createTrafficSystem(game) {
         const px = (ax + bx) * 0.5 - dz * 3.1;
         const pz = (az + bz) * 0.5 + dx * 3.1;
         if (world.surface.classAt(px, pz) === C.BUILDING) continue;
-        const type = rng() > 0.3 ? 'sedan' : 'suv';
-        const spec = VEHICLE_SPECS[type];
-        const color = spec.colors[Math.floor(rng() * spec.colors.length)];
-        const mesh = buildVehicleMesh(type, color, headMat, tailMat, glassMat, wheelMat);
+        const type = streetTypes[Math.floor(rng() * streetTypes.length)];
+        const mesh = cloneVehicle(templates, type);
         mesh.position.set(px, world.surface.heightAt(px, pz), pz);
         mesh.rotation.y = Math.atan2(dx, dz);
         group.add(mesh);
@@ -194,7 +192,6 @@ export function createTrafficSystem(game) {
       let targetSpeed = v.speed;
       const distRemaining = (1 - v.t) * v.seg.len;
 
-      // Slow at red/yellow traffic signals near segment end
       if (distRemaining < 16) {
         for (const sig of signals) {
           if (Math.hypot(sig.x - v.seg.ex, sig.z - v.seg.ez) < 14) {
@@ -205,7 +202,6 @@ export function createTrafficSystem(game) {
         }
       }
 
-      // Maintain gap from player or lead vehicle
       const mx = v.mesh.position.x, mz = v.mesh.position.z;
       if (Math.hypot(playerPos.x - mx, playerPos.z - mz) < 6.5) targetSpeed = 0;
       for (let j = 0; j < activeCount; j++) {
@@ -219,9 +215,7 @@ export function createTrafficSystem(game) {
 
       v.currentSpeed += (targetSpeed - v.currentSpeed) * Math.min(1, dt * 4);
       v.t += (v.currentSpeed * dt) / v.seg.len;
-      if (v.t >= 1) {
-        v.t -= 1;
-      }
+      if (v.t >= 1) v.t -= 1;
 
       const nx = v.seg.sx + (v.seg.ex - v.seg.sx) * v.t;
       const nz = v.seg.sz + (v.seg.ez - v.seg.sz) * v.t;

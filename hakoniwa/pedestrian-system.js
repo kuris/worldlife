@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { fetchPackedGlb } from '../src/packed-glb.js';
 import { C } from './src/surface.js';
 
 function createRng(seed = 771030) {
@@ -12,80 +15,66 @@ function createRng(seed = 771030) {
 }
 
 const ROLES = [
-  { id: 'student', label: '학원생', speed: 1.55, tops: ['#2b4c7e', '#e6e8eb', '#3b5249', '#5a4a78'], dialogues: ['오늘 수학 학원 숙제가 많아서 빨리 가야 해요.', '은행사거리 쪽에 스터디카페가 새로 생겼대요.'] },
-  { id: 'worker', label: '직장인', speed: 1.6, tops: ['#2e3440', '#4c566a', '#5e6b7a', '#3d342c'], dialogues: ['퇴근길에 동네 마트 들렀다 가는 길이에요.', '오늘 바람이 제법 선선하네요.'] },
-  { id: 'resident', label: '동네 주민', speed: 1.25, tops: ['#c97b63', '#6b8e78', '#d4a373', '#7d8fa3'], dialogues: ['진로대림아파트 앞 산책로가 걷기 좋아요.', '중계동은 학원가가 가까워서 저녁에도 활기가 있어요.'] },
-  { id: 'delivery', label: '배달 기사', speed: 2.1, tops: ['#1f7a8c', '#d97724'], dialogues: ['주문 배달이 밀려서 바쁘게 움직이고 있습니다!', '비 오는 날엔 골목길 조심하셔야 해요.'] },
-  { id: 'senior', label: '어르신', speed: 1.0, tops: ['#7c6d63', '#5c6b73', '#8c7a6b'], dialogues: ['예전보다 동네 가로수가 많이 자랐구먼.', '천천히 걸으면 동네 구석구석이 다 보이지.'] },
-  { id: 'jogger', label: '운동하는 주민', speed: 2.35, tops: ['#2a9d8f', '#e76f51', '#3d5a80'], dialogues: ['저녁마다 중계로 따라 한 바퀴씩 뛰고 있어요.', '운동하기 딱 좋은 날씨네요!'] }
+  { id: 'student', label: '학원생', model: 'M_Casual_Hoodie.glb.gz', anims: 'm', speed: 1.55, dialogues: ['오늘 수학 학원 숙제가 많아서 빨리 가야 해요.', '은행사거리 쪽에 스터디카페가 새로 생겼대요.'] },
+  { id: 'worker_m', label: '직장인', model: 'M_Suit.glb.gz', anims: 'm', speed: 1.6, dialogues: ['퇴근길에 동네 마트 들렀다 가는 길이에요.', '오늘 바람이 제법 선선하네요.'] },
+  { id: 'worker_w', label: '직장인', model: 'W_Suit.glb.gz', anims: 'w', speed: 1.55, dialogues: ['저녁 시간이라 학원가 쪽에 사람이 많네요.', '버스 정류장이 가까워서 편해요.'] },
+  { id: 'resident_w', label: '동네 주민', model: 'W_Casual.glb.gz', anims: 'w', speed: 1.3, dialogues: ['진로대림아파트 앞 산책로가 걷기 좋아요.', '중계동은 학원가가 가까워서 저녁에도 활기가 있어요.'] },
+  { id: 'resident_m', label: '동네 주민', model: 'M_Casual_2.glb.gz', anims: 'm', speed: 1.35, dialogues: ['동네 한 바퀴 산책하는 중입니다.', '예전보다 가로수가 많이 자랐네요.'] },
+  { id: 'delivery', label: '배달 기사', model: 'M_Worker.glb.gz', anims: 'm', speed: 2.0, dialogues: ['주문 배달이 밀려서 바쁘게 움직이고 있습니다!', '비 오는 날엔 골목길 조심하셔야 해요.'] },
+  { id: 'staff_w', label: '상점 직원', model: 'W_Worker.glb.gz', anims: 'w', speed: 1.45, dialogues: ['오늘도 손님이 많네요. 어서 오세요!', '근처에 분식집이랑 카페가 잘 되어 있어요.'] }
 ];
 
-function buildPedestrianMesh(role, rng, shared) {
-  const group = new THREE.Group();
-  const topColor = role.tops[Math.floor(rng() * role.tops.length)];
-  const pantsColor = rng() > 0.5 ? '#262b33' : '#3a4654';
-  const skinMat = shared.skinMat;
-  const topMat = new THREE.MeshStandardMaterial({ color: topColor, roughness: 0.85 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.9 });
-
-  const legL = new THREE.Mesh(shared.legGeo, pantsMat);
-  legL.position.set(-0.11, 0.42, 0);
-  const legR = new THREE.Mesh(shared.legGeo, pantsMat);
-  legR.position.set(0.11, 0.42, 0);
-
-  const torso = new THREE.Mesh(shared.torsoGeo, topMat);
-  torso.position.set(0, 1.02, 0);
-  torso.castShadow = true;
-
-  const head = new THREE.Mesh(shared.headGeo, skinMat);
-  head.position.set(0, 1.48, 0);
-  head.castShadow = true;
-
-  const hair = new THREE.Mesh(shared.hairGeo, shared.hairMat);
-  hair.position.set(0, 1.54, -0.02);
-
-  const armL = new THREE.Mesh(shared.armGeo, topMat);
-  armL.position.set(-0.24, 1.02, 0);
-  const armR = new THREE.Mesh(shared.armGeo, topMat);
-  armR.position.set(0.24, 1.02, 0);
-
-  // Umbrella prop (toggled visible in rain)
-  const umbrella = new THREE.Group();
-  const stick = new THREE.Mesh(shared.stickGeo, shared.darkMat);
-  stick.position.set(0.26, 1.48, 0.12);
-  const canopy = new THREE.Mesh(shared.canopyGeo, shared.umbrellaMat);
-  canopy.position.set(0.26, 1.92, 0.12);
-  umbrella.add(stick, canopy);
-  umbrella.visible = false;
-
-  const scale = role.id === 'student' ? 0.94 + rng() * 0.06 : 0.96 + rng() * 0.1;
-  group.scale.setScalar(scale);
-  group.add(legL, legR, torso, head, hair, armL, armR, umbrella);
-  return { group, legL, legR, armL, armR, umbrella };
+function findClip(clips, pattern) {
+  return clips.find(c => pattern.test(c.name)) || clips[0] || null;
 }
 
 /**
- * Spawns and animates virtual pedestrian NPCs along real walkable roads and footpaths.
+ * Spawns and animates Quaternius CC0 1.0 GLB pedestrian NPCs along real walkable paths.
  */
 export function createPedestrianSystem(game) {
   let group = null;
   let currentWorld = null;
   let npcs = [];
   let density = 1;
+  let assetsPromise = null;
 
-  const shared = {
-    legGeo: new THREE.BoxGeometry(0.14, 0.68, 0.16),
-    torsoGeo: new THREE.BoxGeometry(0.38, 0.56, 0.22),
-    headGeo: new THREE.SphereGeometry(0.14, 10, 10),
-    hairGeo: new THREE.SphereGeometry(0.148, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.6),
-    armGeo: new THREE.BoxGeometry(0.11, 0.52, 0.12),
-    stickGeo: new THREE.CylinderGeometry(0.015, 0.015, 0.85, 6),
-    canopyGeo: new THREE.ConeGeometry(0.56, 0.22, 10),
-    skinMat: new THREE.MeshStandardMaterial({ color: '#f0cbb1', roughness: 0.8 }),
-    hairMat: new THREE.MeshStandardMaterial({ color: '#1e1c1a', roughness: 0.9 }),
-    darkMat: new THREE.MeshStandardMaterial({ color: '#2b3036', roughness: 0.7 }),
-    umbrellaMat: new THREE.MeshStandardMaterial({ color: '#395b7a', roughness: 0.55 })
-  };
+  const stickGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.85, 6);
+  const canopyGeo = new THREE.ConeGeometry(0.56, 0.22, 10);
+  const darkMat = new THREE.MeshStandardMaterial({ color: '#2b3036', roughness: 0.7 });
+  const umbrellaMat = new THREE.MeshStandardMaterial({ color: '#395b7a', roughness: 0.55 });
+
+  async function loadAssets() {
+    if (assetsPromise) return assetsPromise;
+    const loader = new GLTFLoader();
+    const root = `${import.meta.env.BASE_URL}assets/people/`;
+    const parseGlb = async file => {
+      const buffer = await fetchPackedGlb(`${root}${file}`);
+      return loader.parseAsync(buffer, '');
+    };
+    assetsPromise = (async () => {
+      const [animM, animW] = await Promise.all([parseGlb('anims.glb.gz'), parseGlb('anims_w.glb.gz')]);
+      const clips = {
+        m: { idle: findClip(animM.animations, /idle/i), walk: findClip(animM.animations, /walk/i) },
+        w: { idle: findClip(animW.animations, /idle/i), walk: findClip(animW.animations, /walk/i) }
+      };
+      const uniqueModels = [...new Set(ROLES.map(r => r.model))];
+      const models = Object.fromEntries(await Promise.all(uniqueModels.map(async file => {
+        const gltf = await parseGlb(file);
+        gltf.scene.traverse(obj => {
+          if (obj.isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+          }
+        });
+        const box = new THREE.Box3().setFromObject(gltf.scene);
+        const h = Math.max(0.1, box.max.y - box.min.y);
+        const scale = 1.7 / h;
+        return [file, { scene: gltf.scene, scale, offsetY: -box.min.y * scale }];
+      })));
+      return { clips, models };
+    })();
+    return assetsPromise;
+  }
 
   function collectWalkSegments(world) {
     const segs = [];
@@ -108,38 +97,74 @@ export function createPedestrianSystem(game) {
     return segs;
   }
 
-  function populate(world) {
+  async function populate(world) {
     dispose();
     currentWorld = world;
     if (!world?.scene) return;
+    let assets;
+    try {
+      assets = await loadAssets();
+    } catch (error) {
+      console.warn('Pedestrian GLB load failed:', error);
+      return;
+    }
+    if (game.world !== world) return;
+
     group = new THREE.Group();
     group.name = 'SeoulPedestrianSystem';
     const rng = createRng(37649596);
     const segs = collectWalkSegments(world);
-    const targetCount = Math.min(48, Math.max(12, Math.floor(segs.length * 0.45)));
+    const targetCount = Math.min(40, Math.max(12, Math.floor(segs.length * 0.35)));
 
     for (let i = 0; i < targetCount && segs.length > 0; i++) {
       const role = ROLES[Math.floor(rng() * ROLES.length)];
       const seg = segs[Math.floor(rng() * segs.length)];
       const dir = rng() > 0.5 ? 1 : -1;
       const t = rng();
-      const parts = buildPedestrianMesh(role, rng, shared);
+      const tpl = assets.models[role.model];
+      const clipSet = assets.clips[role.anims];
+
+      const holder = new THREE.Group();
+      const model = SkeletonUtils.clone(tpl.scene);
+      model.scale.setScalar(tpl.scale);
+      model.position.y = tpl.offsetY;
+      holder.add(model);
+
+      const umbrella = new THREE.Group();
+      const stick = new THREE.Mesh(stickGeo, darkMat);
+      stick.position.set(0.28, 1.48, 0.14);
+      const canopy = new THREE.Mesh(canopyGeo, umbrellaMat);
+      canopy.position.set(0.28, 1.92, 0.14);
+      umbrella.add(stick, canopy);
+      umbrella.visible = false;
+      holder.add(umbrella);
+
+      const mixer = new THREE.AnimationMixer(model);
+      const walkAction = clipSet.walk ? mixer.clipAction(clipSet.walk) : null;
+      const idleAction = clipSet.idle ? mixer.clipAction(clipSet.idle) : null;
+      walkAction?.play();
+
       const x = seg.sx + (seg.ex - seg.sx) * t;
       const z = seg.sz + (seg.ez - seg.sz) * t;
-      parts.group.position.set(x, world.surface.heightAt(x, z), z);
-      parts.group.rotation.y = Math.atan2(seg.dx * dir, seg.dz * dir);
-      group.add(parts.group);
+      holder.position.set(x, world.surface.heightAt(x, z), z);
+      holder.rotation.y = Math.atan2(seg.dx * dir, seg.dz * dir);
+      group.add(holder);
+
       npcs.push({
         id: `npc-${i + 1}`,
         role,
         name: `${role.label} ${i + 1}`,
         dialogue: role.dialogues[i % role.dialogues.length],
-        ...parts,
+        group: holder,
+        umbrella,
+        mixer,
+        walkAction,
+        idleAction,
+        state: 'walk',
         seg,
         t,
         dir,
-        phase: rng() * Math.PI * 2,
-        pauseTimer: rng() > 0.8 ? 1 + rng() * 3 : 0
+        pauseTimer: rng() > 0.85 ? 1 + rng() * 2.5 : 0
       });
     }
 
@@ -155,6 +180,18 @@ export function createPedestrianSystem(game) {
     return { factor, isRain, isNight };
   }
 
+  function setAnimState(npc, nextState) {
+    if (npc.state === nextState) return;
+    npc.state = nextState;
+    if (nextState === 'idle' && npc.idleAction) {
+      npc.idleAction.reset().play();
+      npc.walkAction?.crossFadeTo(npc.idleAction, 0.25, true);
+    } else if (nextState === 'walk' && npc.walkAction) {
+      npc.walkAction.reset().play();
+      npc.idleAction?.crossFadeTo(npc.walkAction, 0.25, true);
+    }
+  }
+
   function update(dt) {
     if (game.world !== currentWorld) populate(game.world);
     const world = game.world;
@@ -166,7 +203,7 @@ export function createPedestrianSystem(game) {
 
     for (let i = 0; i < npcs.length; i++) {
       const npc = npcs[i];
-      const nightAllowed = !isNight || npc.role.id === 'resident' || npc.role.id === 'delivery';
+      const nightAllowed = !isNight || npc.role.id.startsWith('resident') || npc.role.id === 'delivery';
       npc.group.visible = i < activeLimit && nightAllowed;
       if (!npc.group.visible) continue;
 
@@ -174,41 +211,29 @@ export function createPedestrianSystem(game) {
 
       if (npc.pauseTimer > 0) {
         npc.pauseTimer -= dt;
-        npc.legL.rotation.x *= 0.85;
-        npc.legR.rotation.x *= 0.85;
-        npc.armL.rotation.x *= 0.85;
-        npc.armR.rotation.x *= 0.85;
-        continue;
-      }
-
-      const step = (npc.role.speed * dt) / npc.seg.len;
-      let nextT = npc.t + step * npc.dir;
-      if (nextT >= 1 || nextT <= 0) {
-        npc.dir *= -1;
-        nextT = Math.max(0, Math.min(1, nextT));
-        npc.pauseTimer = 0.8 + (i % 3) * 0.7;
-      }
-
-      const nx = npc.seg.sx + (npc.seg.ex - npc.seg.sx) * nextT;
-      const nz = npc.seg.sz + (npc.seg.ez - npc.seg.sz) * nextT;
-      if (world.surface.classAt(nx, nz) !== C.BUILDING) {
-        npc.t = nextT;
-        npc.group.position.set(nx, world.surface.heightAt(nx, nz), nz);
+        setAnimState(npc, 'idle');
       } else {
-        npc.dir *= -1;
+        setAnimState(npc, 'walk');
+        const step = (npc.role.speed * dt) / npc.seg.len;
+        let nextT = npc.t + step * npc.dir;
+        if (nextT >= 1 || nextT <= 0) {
+          npc.dir *= -1;
+          nextT = Math.max(0, Math.min(1, nextT));
+          npc.pauseTimer = 0.8 + (i % 3) * 0.7;
+        }
+        const nx = npc.seg.sx + (npc.seg.ex - npc.seg.sx) * nextT;
+        const nz = npc.seg.sz + (npc.seg.ez - npc.seg.sz) * nextT;
+        if (world.surface.classAt(nx, nz) !== C.BUILDING) {
+          npc.t = nextT;
+          npc.group.position.set(nx, world.surface.heightAt(nx, nz), nz);
+        } else {
+          npc.dir *= -1;
+        }
+        npc.group.rotation.y = Math.atan2(npc.seg.dx * npc.dir, npc.seg.dz * npc.dir);
       }
-      npc.group.rotation.y = Math.atan2(npc.seg.dx * npc.dir, npc.seg.dz * npc.dir);
 
-      // Distance-based animation culling
-      const distToPlayer = Math.hypot(playerPos.x - nx, playerPos.z - nz);
-      if (distToPlayer < 85) {
-        npc.phase += dt * npc.role.speed * 4.5;
-        const swing = Math.sin(npc.phase) * 0.55;
-        npc.legL.rotation.x = swing;
-        npc.legR.rotation.x = -swing;
-        npc.armL.rotation.x = -swing * 0.75;
-        npc.armR.rotation.x = isRain ? -0.8 : swing * 0.75;
-      }
+      const distToPlayer = Math.hypot(playerPos.x - npc.group.position.x, playerPos.z - npc.group.position.z);
+      if (distToPlayer < 85) npc.mixer.update(dt);
     }
   }
 

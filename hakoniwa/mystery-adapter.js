@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { fetchPackedGlb } from '../src/packed-glb.js';
 import { createLocalCoordinates } from './geo-engine.js';
 
 /**
@@ -13,6 +15,7 @@ export function createMysteryAdapter(game, scenarioData, { onCue } = {}) {
   let resolvedSteps = [];
   let propGroup = null;
   let npcMesh = null;
+  let npcMixer = null;
   let letterMesh = null;
   let banner = null;
 
@@ -47,33 +50,31 @@ export function createMysteryAdapter(game, scenarioData, { onCue } = {}) {
       return { ...step, x, y, z };
     });
 
-    // Spawn scenario NPC ("민준") & dropped letter prop
+    // Spawn scenario NPC ("민준") using Quaternius CC0 GLB & dropped letter prop
     const npcStep = resolvedSteps.find(s => s.kind === 'interact');
     if (npcStep) {
       npcMesh = new THREE.Group();
-      const topMat = new THREE.MeshStandardMaterial({ color: '#d97724', roughness: 0.8 });
-      const pantsMat = new THREE.MeshStandardMaterial({ color: '#262b33', roughness: 0.9 });
-      const skinMat = new THREE.MeshStandardMaterial({ color: '#f0cbb1', roughness: 0.8 });
-      const hairMat = new THREE.MeshStandardMaterial({ color: '#1e1c1a', roughness: 0.9 });
-      const legGeo = new THREE.BoxGeometry(0.14, 0.68, 0.16);
-      const legL = new THREE.Mesh(legGeo, pantsMat);
-      legL.position.set(-0.11, 0.42, 0);
-      const legR = new THREE.Mesh(legGeo, pantsMat);
-      legR.position.set(0.11, 0.42, 0);
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.56, 0.22), topMat);
-      torso.position.y = 1.02;
-      const armGeo = new THREE.BoxGeometry(0.11, 0.52, 0.12);
-      const armL = new THREE.Mesh(armGeo, topMat);
-      armL.position.set(-0.24, 1.02, 0);
-      const armR = new THREE.Mesh(armGeo, topMat);
-      armR.position.set(0.24, 1.02, 0);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), skinMat);
-      head.position.y = 1.48;
-      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.148, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), hairMat);
-      hair.position.set(0, 1.54, -0.02);
-      npcMesh.add(legL, legR, torso, armL, armR, head, hair);
       npcMesh.position.set(npcStep.x, npcStep.y, npcStep.z);
       propGroup.add(npcMesh);
+      const loader = new GLTFLoader();
+      const root = `${import.meta.env.BASE_URL}assets/people/`;
+      Promise.all([
+        fetchPackedGlb(`${root}M_Casual_2.glb.gz`).then(b => loader.parseAsync(b, '')),
+        fetchPackedGlb(`${root}anims.glb.gz`).then(b => loader.parseAsync(b, ''))
+      ]).then(([charGltf, animGltf]) => {
+        if (!npcMesh || game.world !== world) return;
+        const box = new THREE.Box3().setFromObject(charGltf.scene);
+        const scale = 1.7 / Math.max(0.1, box.max.y - box.min.y);
+        charGltf.scene.scale.setScalar(scale);
+        charGltf.scene.position.y = -box.min.y * scale;
+        charGltf.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+        npcMesh.add(charGltf.scene);
+        const idle = animGltf.animations.find(c => /idle/i.test(c.name)) || animGltf.animations[0];
+        if (idle) {
+          npcMixer = new THREE.AnimationMixer(charGltf.scene);
+          npcMixer.clipAction(idle).play();
+        }
+      }).catch(() => {});
     }
 
     const clueStep = resolvedSteps.find(s => s.kind === 'clue');
@@ -116,8 +117,9 @@ export function createMysteryAdapter(game, scenarioData, { onCue } = {}) {
     renderBanner();
   }
 
-  function update() {
+  function update(dt = 0.016) {
     if (game.world !== world) buildProps(game.world);
+    npcMixer?.update(dt);
     if (!active || completed || !resolvedSteps.length) return;
     const step = resolvedSteps[stepIndex];
     if (!step) return;

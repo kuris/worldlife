@@ -59,7 +59,7 @@ try {
         furniture.update();
         traffic.update(dt);
         pedestrians.update(dt);
-        mystery.update();
+        mystery.update(dt);
         interactions.update();
       }
       requestAnimationFrame(tickPhase2);
