@@ -1,5 +1,11 @@
 {
   "music": {
-    "default": "assets/audio/junggye-walk.mp3"
+    "default": "assets/audio/junggye-walk.mp3",
+    "eras": {
+      "2026": "assets/audio/junggye-walk.mp3",
+      "1995": "assets/audio/junggye-1988.mp3",
+      "1988": "assets/audio/junggye-1988.mp3",
+      "1900": "assets/audio/junggye-1900.mp3"
+    }
   }
 }

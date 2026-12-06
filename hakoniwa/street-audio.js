@@ -142,7 +142,8 @@ export function installStreetAudio(game, start, musicForWorld, spatialSource = n
       nextBird=ctx.currentTime+rng.range(10,25);
     }
     const tracks=musicForWorld();
-    const requested=tracks[time]??tracks.default??'';
+    const eraId=spatialSource?.getEraId?.();
+    const requested=(eraId && tracks.eras?.[eraId])??tracks[time]??tracks.default??'';
     const path=/^assets\/audio\/[a-zA-Z0-9/_-]+\.(mp3|ogg|wav|m4a)$/u.test(requested)?requested:'';
     if(path!==trackPath) {
       trackPath=path;
@@ -185,8 +186,10 @@ export function installStreetAudio(game, start, musicForWorld, spatialSource = n
     applyVolumes();
     storeSettings();
   };
+  window.addEventListener('seoul-era-change',()=>{if(ctx?.state==='running') sync();});
   updateControls();
   return {
+    getCurrentTrack: () => trackPath,
     playVoice(path) {
       if (!path || settings.muted || !settings.effects) return false;
       if (!/^assets\/audio\/[a-zA-Z0-9/_-]+\.(mp3|ogg|wav|m4a)$/u.test(path)) return false;
@@ -198,6 +201,17 @@ export function installStreetAudio(game, start, musicForWorld, spatialSource = n
     },
     playCue(kind = 'chime') {
       if(ctx?.state!=='running' || settings.muted || !settings.effects) return false;
+      if(kind==='static') {
+        const len=Math.round(rate*0.35);
+        const buf=buffer(toPeak(filtered(white(len,rng),rate,'bandpass',1800),0.22));
+        const g=ctx.createGain();
+        g.gain.setValueAtTime(0.28,ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.01,ctx.currentTime+0.35);
+        g.connect(effects);
+        play(buf,g);
+        setTimeout(()=>g.disconnect(),450);
+        return true;
+      }
       const osc=ctx.createOscillator();
       const gain=ctx.createGain();
       osc.type=kind==='knock'?'triangle':kind==='horn'?'sawtooth':'sine';

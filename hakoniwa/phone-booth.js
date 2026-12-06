@@ -244,15 +244,39 @@ export function createPhoneBoothSystem(game, {
     onAudioCue?.('ring');
 
     const baseFov = game.camera.fov;
-    if (!skipAnimation) {
-      for (let i = 0; i < 6; i++) {
-        lamp.intensity = i % 2 === 0 ? 4.2 : 0.15;
-        game.camera.fov = Math.max(26, baseFov - i * 2.2);
-        game.camera.updateProjectionMatrix();
-        await new Promise(r => setTimeout(r, 110));
+    const findChild = name => game.world?.city?.children?.find(c => c.name === name);
+    const animateScaleY = (obj, from, to, ms) => new Promise(resolve => {
+      if (!obj) { resolve(); return; }
+      const start = performance.now();
+      function step(now) {
+        const t = Math.min(1, (now - start) / ms);
+        const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        obj.scale.y = Math.max(0.01, from + (to - from) * eased);
+        if (t < 1) requestAnimationFrame(step);
+        else resolve();
       }
+      requestAnimationFrame(step);
+    });
+
+    if (!skipAnimation) {
       fade.classList.add('active');
-      await new Promise(r => setTimeout(r, 420));
+      onAudioCue?.('static');
+      if (game.canvas) game.canvas.style.filter = 'contrast(1.35) saturate(0.4) blur(1px)';
+      for (let i = 0; i < 4; i++) {
+        lamp.intensity = i % 2 === 0 ? 4.2 : 0.15;
+        game.camera.fov = Math.max(28, baseFov - i * 1.8);
+        game.camera.updateProjectionMatrix();
+        await new Promise(r => setTimeout(r, 90));
+      }
+      // Dissolve outgoing city/era structures in place
+      if (toYear === '1900') {
+        await Promise.all([
+          animateScaleY(findChild('Buildings'), 1, 0.02, 520),
+          animateScaleY(findChild('SeoulTrafficSystem'), 1, 0.02, 420)
+        ]);
+      } else if (fromYear === '1900') {
+        await animateScaleY(findChild(`SeoulEraSigns_${fromYear}`), 1, 0.02, 460);
+      }
     }
 
     // Preserve player coordinates and camera direction
@@ -269,6 +293,21 @@ export function createPhoneBoothSystem(game, {
       } else {
         game.camera.position.copy(camPos);
         game.controls.target.copy(camTarget);
+      }
+      if (!skipAnimation) {
+        onAudioCue?.('static');
+        if (toYear === '1900') {
+          await animateScaleY(findChild('SeoulEraSigns_1900'), 0.02, 1, 560);
+        } else if (fromYear === '1900') {
+          await Promise.all([
+            animateScaleY(findChild('Buildings'), 0.02, 1, 600),
+            animateScaleY(findChild('SeoulTrafficSystem'), 0.02, 1, 500)
+          ]);
+        }
+      }
+      for (const name of ['Buildings', 'SeoulTrafficSystem', 'SeoulEraSigns_1900', 'SeoulEraSigns_1988', 'SeoulEraSigns_1995']) {
+        const obj = findChild(name);
+        if (obj) obj.scale.y = 1;
       }
       window.dispatchEvent(new CustomEvent('seoul-time-travel', {
         detail: { fromYear, toYear, lat: coordsSpec.lat, lon: coordsSpec.lon }
@@ -289,7 +328,6 @@ export function createPhoneBoothSystem(game, {
     if (!skipAnimation) {
       game.camera.fov = baseFov;
       game.camera.updateProjectionMatrix();
-      await new Promise(r => setTimeout(r, 200));
       fade.classList.remove('active');
     }
     warping = false;

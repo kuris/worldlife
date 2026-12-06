@@ -8,7 +8,7 @@ export function isTouchDevice() {
 /**
  * Installs a virtual joystick (left) and Run / Jump buttons (right) on mobile/touch devices.
  */
-export function installMobileControls(game) {
+export function installMobileControls(game, { playerVehicle } = {}) {
   if (!isTouchDevice()) return null;
 
   const root = document.createElement('div');
@@ -30,7 +30,20 @@ export function installMobileControls(game) {
 
   let activePointer = null;
   let running = false;
+  let driving = false;
   const maxRadius = 38;
+
+  function syncModeLabels() {
+    if (driving) {
+      runBtn.textContent = '브레이크';
+      runBtn.setAttribute('aria-pressed', 'false');
+      jumpBtn.textContent = '하차';
+    } else {
+      runBtn.textContent = '달리기';
+      runBtn.setAttribute('aria-pressed', String(running));
+      jumpBtn.textContent = '점프';
+    }
+  }
 
   function resetStick() {
     activePointer = null;
@@ -73,18 +86,43 @@ export function installMobileControls(game) {
 
   runBtn.addEventListener('pointerdown', event => {
     event.preventDefault();
+    if (driving) {
+      runBtn.setAttribute('aria-pressed', 'true');
+      playerVehicle?.setVirtualBrake?.(true);
+      return;
+    }
     running = !running;
     runBtn.setAttribute('aria-pressed', String(running));
     game.setRun(running);
   });
+  const releaseBrake = () => {
+    if (!driving) return;
+    runBtn.setAttribute('aria-pressed', 'false');
+    playerVehicle?.setVirtualBrake?.(false);
+  };
+  runBtn.addEventListener('pointerup', releaseBrake);
+  runBtn.addEventListener('pointercancel', releaseBrake);
 
-  jumpBtn.addEventListener('pointerdown', event => {
+  const triggerJumpOrExit = event => {
     event.preventDefault();
+    if (driving) {
+      playerVehicle?.exit?.();
+      return;
+    }
     game.jump();
-  });
+  };
+  jumpBtn.addEventListener('pointerdown', triggerJumpOrExit);
+  jumpBtn.addEventListener('click', triggerJumpOrExit);
 
   return {
     root,
+    setDriving(nextDriving) {
+      const next = Boolean(nextDriving);
+      if (next === driving) return;
+      driving = next;
+      if (!driving) playerVehicle?.setVirtualBrake?.(false);
+      syncModeLabels();
+    },
     setVisible(visible) { root.hidden = !visible; }
   };
 }

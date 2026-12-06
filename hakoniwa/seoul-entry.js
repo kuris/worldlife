@@ -50,11 +50,23 @@ try {
     const furniture=createStreetFurnitureSystem(game);
     const traffic=createTrafficSystem(game);
     const pedestrians=createPedestrianSystem(game);
-    const audioController=installStreetAudio(game,menu?.querySelector('[data-start-walk]'),
-      ()=>state.raw===raw?audio.music:{},traffic);
-    const beacon=createGoalBeacon(game);
-    const eraEngine=createEraEngine(game,{onEraChange:era=>traffic.setEra(era.id)});
+    let playerVehicleRef=null;
+    const panelEra=document.getElementById('seoul-era');
+    const eraEngine=createEraEngine(game,{onEraChange:era=>{
+      traffic.setEra(era.id);
+      playerVehicleRef?.setEra(era.id);
+      if(panelEra) panelEra.value=era.id;
+    }});
+    if(panelEra) {
+      panelEra.replaceChildren(...eraEngine.listEras().map(e=>new Option(`${e.year}년 · ${e.name}`,e.id)));
+      panelEra.value=eraEngine.getEraId();
+      panelEra.onchange=()=>eraEngine.setEra(panelEra.value);
+    }
     traffic.setEra(eraEngine.getEraId());
+    const audioController=installStreetAudio(game,menu?.querySelector('[data-start-walk]'),
+      ()=>state.raw===raw?audio.music:{},
+      {getNearestVehicleDistance:(x,z)=>traffic.getNearestVehicleDistance(x,z),getEraId:()=>eraEngine.getEraId()});
+    const beacon=createGoalBeacon(game);
     const phoneBooth=createPhoneBoothSystem(game,{
       eraEngine,
       initialCoords:regionConfig.payphone?{lat:regionConfig.payphone.lat,lon:regionConfig.payphone.lon}:undefined,
@@ -71,6 +83,8 @@ try {
       obstaclesProvider:()=>traffic.getObstacles(),
       onDriveAudio:state=>audioController.syncVehicleAudio(state)
     });
+    playerVehicleRef=playerVehicle;
+    playerVehicle.setEra(eraEngine.getEraId());
     traffic.setOnBoard(claimed=>playerVehicle.boardFromTraffic(claimed));
     const tutorial=createTutorialSystem(game,{
       playerVehicle,
@@ -83,7 +97,7 @@ try {
       onTrigger:item=>tutorial.notifyInteraction(item)
     });
     const characterManager=installCharacterManager(game,{pedestrians,traffic});
-    const mobileControls=installMobileControls(game);
+    const mobileControls=installMobileControls(game,{playerVehicle});
     characterManager.reapply();
     installGeoPanel(game);
     installPlaceMarkers(game,{
@@ -109,6 +123,7 @@ try {
         traffic.update(dt);
         pedestrians.update(dt);
         playerVehicle.update(dt);
+        mobileControls?.setDriving(Boolean(playerVehicle.getDrivingVehicle()));
         mystery.update(dt);
         tutorial.update(dt);
         interactions.update();

@@ -1,4 +1,13 @@
-.seoul-start{position:fixed;inset:0;z-index:6;display:grid;place-items:center;padding:20px;background:#15272f96;color:#21333a}
+.seoul-start{position:fixed;inset:0;z-index:6;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 30% 25%,#244858cc,#112028eb 70%);color:#21333a}
+.seoul-start.is-loading{background:linear-gradient(135deg,#132731,#1c3b49 50%,#142a34);background-size:200% 200%;animation:seoul-bg-shift 6s ease-in-out infinite}
+@keyframes seoul-bg-shift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.seoul-load-box{margin-top:12px;padding:10px 12px;border-radius:10px;background:#eaf1f3;border:1px solid #c7d9de}
+.seoul-load-bar{height:6px;border-radius:999px;background:#cddce0;overflow:hidden;margin:6px 0}
+.seoul-load-fill{height:100%;width:45%;border-radius:999px;background:linear-gradient(90deg,#1d5a6e,#e57a2e,#1d5a6e);background-size:200% 100%;animation:seoul-load-slide 1.3s ease-in-out infinite}
+@keyframes seoul-load-slide{0%{transform:translateX(-110%)}100%{transform:translateX(240%)}}
+.seoul-start:not(.is-loading) .seoul-load-bar,.seoul-start:not(.is-loading) [data-load-tip]{display:none}
+.seoul-start:not(.is-loading) .seoul-load-box{padding:6px 10px;background:#f0f5f6}
+[data-load-tip]{margin:4px 0 0;font-size:11.5px;line-height:1.45;color:#2f4c57}
 .seoul-start[hidden]{display:none}
 .seoul-start-card{width:min(100%,370px);padding:24px 28px;border:1px solid #ffffffa0;border-radius:14px;background:#fbfaf2f5;box-shadow:0 15px 60px #122a3860}
 .seoul-start-card h1{font-size:38px;line-height:1.15;margin:0;letter-spacing:-.07em}

@@ -1,7 +1,7 @@
 .seoul-mobile-controls {
   position: fixed;
   inset: 0;
-  z-index: 3;
+  z-index: 5;
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;

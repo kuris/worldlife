@@ -33,48 +33,41 @@ export function createEraEngine(game, { onEraChange } = {}) {
   let eraWalkers = [];
   let eraAssetsPromise = null;
 
+  function normalizeGroundAndScale(obj, targetHeight) {
+    obj.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(obj);
+    const h = box.max.y - box.min.y;
+    if (h > 0.01 && targetHeight) {
+      const s = targetHeight / h;
+      obj.scale.multiplyScalar(s);
+      obj.updateMatrixWorld(true);
+      box.setFromObject(obj);
+    }
+    obj.position.y -= box.min.y;
+    const wrap = new THREE.Group();
+    wrap.add(obj);
+    return wrap;
+  }
+
   function loadEra1900Assets() {
     if (eraAssetsPromise) return eraAssetsPromise;
     const loader = new GLTFLoader();
     const base = `${import.meta.env.BASE_URL}assets/era1900/`;
     eraAssetsPromise = Promise.all([
       loader.loadAsync(`${base}horse.glb`).then(g => g.scene),
-      loader.loadAsync(`${base}coach.glb`).then(g => g.scene)
-    ]).then(([horse, coach]) => {
-      for (const s of [horse, coach]) {
+      loader.loadAsync(`${base}coach.glb`).then(g => g.scene),
+      loader.loadAsync(`${base}ox.glb`).then(g => g.scene)
+    ]).then(([horse, coach, ox]) => {
+      for (const s of [horse, coach, ox]) {
         s.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       }
-      return { horse, coach };
+      return {
+        horse: normalizeGroundAndScale(horse, 1.5),
+        coach,
+        ox: normalizeGroundAndScale(ox, 1.35)
+      };
     }).catch(() => null);
     return eraAssetsPromise;
-  }
-
-  function buildOxMesh() {
-    const ox = new THREE.Group();
-    const hideMat = new THREE.MeshStandardMaterial({ color: '#9c6234', roughness: 0.9 });
-    const hornMat = new THREE.MeshStandardMaterial({ color: '#e6dcc5', roughness: 0.6 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.72, 1.55), hideMat);
-    body.position.y = 0.85;
-    body.castShadow = true;
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.52), hideMat);
-    head.position.set(0, 1.05, -0.92);
-    const hornGeo = new THREE.ConeGeometry(0.05, 0.34, 6);
-    for (const sx of [-0.22, 0.22]) {
-      const horn = new THREE.Mesh(hornGeo, hornMat);
-      horn.position.set(sx, 1.32, -0.95);
-      horn.rotation.z = sx < 0 ? 0.5 : -0.5;
-      ox.add(horn);
-    }
-    const legGeo = new THREE.BoxGeometry(0.16, 0.55, 0.16);
-    for (const lx of [-0.24, 0.24]) {
-      for (const lz of [-0.52, 0.52]) {
-        const leg = new THREE.Mesh(legGeo, hideMat);
-        leg.position.set(lx, 0.28, lz);
-        ox.add(leg);
-      }
-    }
-    ox.add(body, head);
-    return ox;
   }
 
   function applyVisualFilter() {
@@ -107,11 +100,60 @@ export function createEraEngine(game, { onEraChange } = {}) {
     return tex;
   }
 
+  function syncModernCityVisibility(world) {
+    if (!world?.city) return;
+    const is1900 = currentId === '1900';
+    for (const child of world.city.children) {
+      if (child.name === 'Buildings' || child.name === 'Props' || child.name === 'SeoulStreetFurniture') {
+        child.visible = !is1900;
+      }
+    }
+  }
+
+  function buildChogaHouse(w, d, isGiwa, materials) {
+    const house = new THREE.Group();
+    const { mudMat, woodMat, thatchMat, giwaMat, doorMat } = materials;
+    const h = isGiwa ? 2.8 : 2.3;
+    const walls = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mudMat);
+    walls.position.y = h / 2;
+    walls.castShadow = true;
+    walls.receiveShadow = true;
+
+    // Corner wooden pillars
+    const postGeo = new THREE.BoxGeometry(0.18, h, 0.18);
+    for (const px of [-w * 0.48, w * 0.48]) {
+      for (const pz of [-d * 0.48, d * 0.48]) {
+        const post = new THREE.Mesh(postGeo, woodMat);
+        post.position.set(px, h / 2, pz);
+        house.add(post);
+      }
+    }
+
+    // Wooden lattice door
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.65, 0.08), doorMat);
+    door.position.set(0, 0.85, d * 0.5 + 0.03);
+
+    // Thatched straw roof (초가) or dark tile roof (기와)
+    const radius = Math.max(w, d) * 0.78;
+    const roof = new THREE.Mesh(
+      new THREE.ConeGeometry(radius, isGiwa ? 1.85 : 2.1, isGiwa ? 4 : 10),
+      isGiwa ? giwaMat : thatchMat
+    );
+    roof.position.y = h + (isGiwa ? 0.9 : 1.0);
+    if (isGiwa) roof.rotation.y = Math.PI / 4;
+    roof.castShadow = true;
+    roof.receiveShadow = true;
+
+    house.add(walls, door, roof);
+    return house;
+  }
+
   function rebuildEraOverlay(world) {
     if (signGroup && signGroup.parent) signGroup.parent.remove(signGroup);
     signGroup = null;
     eraWalkers = [];
     currentWorld = world;
+    syncModernCityVisibility(world);
     if (!world?.scene || currentId === '2026') return;
 
     const era = ERAS[currentId];
@@ -119,24 +161,42 @@ export function createEraEngine(game, { onEraChange } = {}) {
     signGroup.name = `SeoulEraSigns_${currentId}`;
     let count = 0;
 
-    const thatchMat = new THREE.MeshStandardMaterial({ color: '#c4a46a', roughness: 0.96 });
-    for (const b of world.scene.buildings || []) {
+    const materials1900 = {
+      mudMat: new THREE.MeshStandardMaterial({ color: '#d8c7a8', roughness: 0.94 }),
+      woodMat: new THREE.MeshStandardMaterial({ color: '#5c3c24', roughness: 0.88 }),
+      thatchMat: new THREE.MeshStandardMaterial({ color: '#c4a46a', roughness: 0.97 }),
+      giwaMat: new THREE.MeshStandardMaterial({ color: '#3b4248', roughness: 0.82 }),
+      doorMat: new THREE.MeshStandardMaterial({ color: '#6b472b', roughness: 0.85 })
+    };
+
+    const buildingsSorted = currentId === '1900'
+      ? [...(world.scene.buildings || [])].sort((a, b) => {
+          const [ax, az] = a.rings?.[0]?.[0] || [0, 0];
+          const [bx, bz] = b.rings?.[0]?.[0] || [0, 0];
+          return Math.hypot(ax, az) - Math.hypot(bx, bz);
+        })
+      : (world.scene.buildings || []);
+
+    for (const b of buildingsSorted) {
       const ring = b.rings?.[0];
       if (!ring || ring.length < 3) continue;
 
-      // In 1900 era, place thatched straw roofs (초가집) on low-rise buildings
-      if (currentId === '1900' && (b.levels || 1) <= 3 && count < 45) {
+      // In 1900 era, replace modern buildings with traditional 초가집 / 기와집
+      if (currentId === '1900' && count < 150) {
         let cx = 0, cz = 0;
         for (const [rx, rz] of ring) { cx += rx; cz += rz; }
         cx /= ring.length; cz /= ring.length;
-        const r = Math.min(9.5, Math.max(4.5, Math.hypot(ring[1][0] - ring[0][0], ring[1][1] - ring[0][1]) * 0.72));
-        const roof = new THREE.Mesh(new THREE.ConeGeometry(r, 2.5, 8), thatchMat);
-        roof.position.set(cx, world.surface.heightAt(cx, cz) + (b.height || 4) + 1.1, cz);
-        roof.castShadow = true;
-        signGroup.add(roof);
+        const w = Math.min(9.5, Math.max(4.5, Math.hypot(ring[1][0] - ring[0][0], ring[1][1] - ring[0][1]) * 0.65));
+        const d = Math.min(7.5, Math.max(4.0, w * 0.72));
+        const house = buildChogaHouse(w, d, count % 4 === 0, materials1900);
+        house.position.set(cx, world.surface.heightAt(cx, cz), cz);
+        house.rotation.y = Math.atan2(ring[1][0] - ring[0][0], ring[1][1] - ring[0][1]);
+        signGroup.add(house);
+        count++;
+        if (!['commercial', 'retail'].includes(b.osmUse)) continue;
       }
 
-      if (count >= 28) continue;
+      if (count >= 36 && currentId !== '1900') break;
       if (!['commercial', 'retail'].includes(b.osmUse)) continue;
       const [ax, az] = ring[0], [bx, bz] = ring[1];
       const len = Math.hypot(bx - ax, bz - az);
@@ -151,8 +211,8 @@ export function createEraEngine(game, { onEraChange } = {}) {
         emissive: currentId === '1988' || currentId === '1900' ? '#331d0c' : '#10283d',
         emissiveIntensity: 0.35
       });
-      const board = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 0.14), mat);
-      const y = world.surface.heightAt(mx, mz) + (b.levels >= 3 ? 4.4 : 2.9);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.85, 0.14), mat);
+      const y = world.surface.heightAt(mx, mz) + (currentId === '1900' ? 2.4 : (b.levels >= 3 ? 4.4 : 2.9));
       board.position.set(mx + nx * 0.18, y, mz + nz * 0.18);
       board.rotation.y = Math.atan2(nx, nz);
       signGroup.add(board);
@@ -177,7 +237,8 @@ export function createEraEngine(game, { onEraChange } = {}) {
           let mesh;
           if (kind === 0 && assets?.horse) mesh = assets.horse.clone(true);
           else if (kind === 1 && assets?.coach) mesh = assets.coach.clone(true);
-          else mesh = buildOxMesh();
+          else if (assets?.ox) mesh = assets.ox.clone(true);
+          if (!mesh) continue;
           const t = (i * 0.37) % 1;
           const x = seg.ax + (seg.bx - seg.ax) * t;
           const z = seg.az + (seg.bz - seg.az) * t;
@@ -218,6 +279,7 @@ export function createEraEngine(game, { onEraChange } = {}) {
       applyVisualFilter();
       rebuildEraOverlay(game.world);
     }
+    if (game?.world) syncModernCityVisibility(game.world);
     if (game?.world && currentId === '1900') {
       for (const w of eraWalkers) {
         w.t = (w.t + (w.speed * dt) / w.seg.len) % 1;

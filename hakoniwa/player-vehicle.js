@@ -34,6 +34,8 @@ export function createPlayerVehicleSystem(game, { goalProvider, obstaclesProvide
   let active = null;
   let cameraMode = 'chase';
   let statusNotice = '';
+  let eraId = '2026';
+  let virtualBrake = false;
   const driveKeys = new Set();
 
   const headMat = new THREE.MeshStandardMaterial({ color: '#fff4cf', emissive: '#ffe79e', emissiveIntensity: 0.2 });
@@ -160,6 +162,7 @@ export function createPlayerVehicleSystem(game, { goalProvider, obstaclesProvide
     exited.speed = 0;
     exited.status = 'Available';
     active = null;
+    virtualBrake = false;
     driveKeys.clear();
     hud.hidden = true;
     game.player.visible = true;
@@ -227,17 +230,23 @@ export function createPlayerVehicleSystem(game, { goalProvider, obstaclesProvide
     if (!world) return;
 
     const night = world.look === 'night' || world.look === 'sunset';
+    for (const v of vehicles) {
+      if (v !== active) v.mesh.visible = eraId !== '1900';
+    }
     headMat.emissiveIntensity = (active || night) ? 2.2 : 0.2;
-    tailMat.emissiveIntensity = (active && (driveKeys.has('Space') || driveKeys.has('KeyS'))) ? 3.0 : (night ? 1.6 : 0.2);
+    tailMat.emissiveIntensity = (active && (driveKeys.has('Space') || driveKeys.has('KeyS') || virtualBrake)) ? 3.0 : (night ? 1.6 : 0.2);
     revMat.emissiveIntensity = (active && active.speed < -0.2) ? 2.5 : 0;
 
     if (!active) return;
 
-    const throttle = (driveKeys.has('KeyW') || driveKeys.has('ArrowUp') ? 1 : 0)
+    const vInput = game.getMoveInput?.() || { mx: 0, mz: 0 };
+    const keyThrottle = (driveKeys.has('KeyW') || driveKeys.has('ArrowUp') ? 1 : 0)
       - (driveKeys.has('KeyS') || driveKeys.has('ArrowDown') ? 1 : 0);
-    const steer = (driveKeys.has('KeyD') || driveKeys.has('ArrowRight') ? 1 : 0)
+    const keySteer = (driveKeys.has('KeyD') || driveKeys.has('ArrowRight') ? 1 : 0)
       - (driveKeys.has('KeyA') || driveKeys.has('ArrowLeft') ? 1 : 0);
-    const brake = driveKeys.has('Space');
+    const throttle = Math.max(-1, Math.min(1, keyThrottle + (vInput.mz || 0)));
+    const steer = Math.max(-1, Math.min(1, keySteer + (vInput.mx || 0)));
+    const brake = driveKeys.has('Space') || virtualBrake;
 
     const next = stepVehiclePhysics(active, { throttle, steer, brake }, dt);
     if (!isBlocked(world, next.x, next.z)) {
@@ -311,6 +320,12 @@ export function createPlayerVehicleSystem(game, { goalProvider, obstaclesProvide
 
   return {
     update,
+    setEra(nextEra) {
+      eraId = nextEra || '2026';
+      for (const v of vehicles) {
+        if (v !== active) v.mesh.visible = eraId !== '1900';
+      }
+    },
     board,
     async boardFromTraffic(claimed) {
       if (!claimed || active) return false;
@@ -352,6 +367,7 @@ export function createPlayerVehicleSystem(game, { goalProvider, obstaclesProvide
       }));
     },
     getDrivingVehicle: () => active,
+    setVirtualBrake(on) { virtualBrake = Boolean(on); },
     getVehicles: () => vehicles,
     getCameraMode: () => cameraMode,
     getInteractables

@@ -188,6 +188,8 @@ export function createTrafficSystem(game) {
     const signals = world.signals?.() || [];
     const playerPos = game.player.position;
     const eraHideMotor = eraId === '1900';
+    group.visible = !eraHideMotor;
+    if (eraHideMotor) return;
 
     for (const p of parked) {
       p.mesh.visible = !p.claimed && !eraHideMotor && !(eraId === '1988' && (p.type === 'suv' || p.type === 'crossover'));
@@ -333,6 +335,6 @@ export function createTrafficSystem(game) {
     getObstacles,
     claimVehicle,
     getInteractables,
-    getActiveCount: () => vehicles.filter(v => v.mesh.visible).length + parked.filter(p => p.mesh.visible).length
+    getActiveCount: () => (!group?.visible ? 0 : vehicles.filter(v => v.mesh.visible).length + parked.filter(p => p.mesh.visible).length)
   };
 }

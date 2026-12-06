@@ -3,7 +3,7 @@ import './episode.css';
 
 export function createEpisodeMenu() {
   const menu=document.createElement('section');
-  menu.className='seoul-start';
+  menu.className='seoul-start is-loading';
   menu.setAttribute('aria-label','서울 라이프 시작 화면');
   menu.innerHTML=`
     <div class="seoul-start-card">
@@ -24,9 +24,28 @@ export function createEpisodeMenu() {
       </div>
       <details><summary>조작 방법</summary><p>도보: WASD 이동 · Shift 달리기 · Space 점프 · E 조사/탑승<br>차량: W/S 가속·후진 · A/D 조향 · Space 브레이크 · V 시점 · R 복구 · E 하차<br>기타: F2 개발자 모드 · H 사진 모드</p></details>
       <details><summary>출처 및 라이선스</summary><p>지도 © OpenStreetMap (ODbL) · 건물 보강 Overture Maps<br>기반 엔진 HakoniwaCity (MIT) · 환경 참고 Seoultrain (MIT)<br>캐릭터·차량 Quaternius / Worldhood (CC0 1.0 / MIT)</p></details>
-      <p data-load role="status">중계동 지도를 불러오는 중입니다.</p>
+      <div class="seoul-load-box">
+        <p data-load role="status">중계동 지도를 불러오는 중입니다...</p>
+        <div class="seoul-load-bar" aria-hidden="true"><div class="seoul-load-fill"></div></div>
+        <p data-load-tip></p>
+      </div>
     </div>`;
   document.body.append(menu);
+  const tips=[
+    '진로대림아파트 앞 공중전화에서 1988년과 1900년으로 시간여행을 떠날 수 있습니다.',
+    '골목의 안경원·빵집 상점에 가까이 가서 [E]를 누르면 실내로 들어갈 수 있습니다.',
+    '길가의 차량에 다가가 [E]를 누르면 직접 운전하고 시점도 바꿀 수 있습니다.',
+    '1900년대로 이동하면 말과 소, 마차가 다니는 옛 중계동 풍경이 펼쳐집니다.'
+  ];
+  const tipEl=menu.querySelector('[data-load-tip]');
+  let tipIdx=0;
+  if(tipEl) tipEl.textContent=`TIP · ${tips[0]}`;
+  const tipTimer=setInterval(()=>{
+    if(!menu.classList.contains('is-loading')||!tipEl) { clearInterval(tipTimer); return; }
+    tipIdx=(tipIdx+1)%tips.length;
+    tipEl.textContent=`TIP · ${tips[tipIdx]}`;
+  },2200);
+  menu._stopLoadTips=()=>clearInterval(tipTimer);
   // The engine keeps its original input listeners. Capture gameplay keys
   // while the start overlay owns focus, without intercepting Tab or Enter.
   const lock=event=>{
@@ -82,6 +101,8 @@ export function connectWalkEpisode(menu,{game,state},raw,route,{onStartTutorial,
     game.setCamera(next);
   });
   if(menu) {
+    menu.classList.remove('is-loading');
+    menu._stopLoadTips?.();
     menu.querySelector('[data-load]').textContent='진로대림아파트 앞에서 출발합니다.';
     for(const item of menu.querySelectorAll('button')) item.disabled=false;
     const eraSelect=menu.querySelector('[data-start-era]');
