@@ -69,9 +69,9 @@ export function createTrafficSystem(game) {
     const lightGeo = new THREE.BoxGeometry(0.24, 0.1, 0.05);
     for (const lx of [-w, w]) {
       const head = new THREE.Mesh(lightGeo, headMat);
-      head.position.set(lx, 0.52, halfLen + 0.02);
+      head.position.set(lx, 0.52, -halfLen - 0.02);
       const tail = new THREE.Mesh(lightGeo, tailMat);
-      tail.position.set(lx, 0.55, -halfLen - 0.02);
+      tail.position.set(lx, 0.55, halfLen + 0.02);
       wrapper.add(head, tail);
     }
     return wrapper;
@@ -131,7 +131,7 @@ export function createTrafficSystem(game) {
       const x = seg.sx + (seg.ex - seg.sx) * t;
       const z = seg.sz + (seg.ez - seg.sz) * t;
       mesh.position.set(x, world.surface.heightAt(x, z), z);
-      mesh.rotation.y = Math.atan2(seg.dx, seg.dz);
+      mesh.rotation.y = Math.atan2(-seg.dx, -seg.dz);
       group.add(mesh);
       vehicles.push({
         mesh, type, seg, t,
@@ -156,7 +156,7 @@ export function createTrafficSystem(game) {
         const type = streetTypes[Math.floor(rng() * streetTypes.length)];
         const mesh = cloneVehicle(templates, type);
         mesh.position.set(px, world.surface.heightAt(px, pz), pz);
-        mesh.rotation.y = Math.atan2(dx, dz);
+        mesh.rotation.y = Math.atan2(-dx, -dz);
         group.add(mesh);
         parked.push(mesh);
         parkedCount++;
