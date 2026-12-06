@@ -14,6 +14,7 @@ import { createMysteryAdapter } from './mystery-adapter.js';
 import { installInteractionSystem } from './interaction-system.js';
 import { installCharacterManager } from './character-manager.js';
 import { installMobileControls } from './mobile-controls.js';
+import { createGoalBeacon } from './goal-beacon.js';
 import audio from '../data/nowon/junggye/audio.json';
 import lostLetterScenario from '../data/nowon/junggye/scenario-lost-letter.json';
 import route from '../data/nowon/junggye/route.json';
@@ -43,7 +44,8 @@ try {
     const pedestrians=createPedestrianSystem(game);
     const audioController=installStreetAudio(game,menu?.querySelector('[data-start-walk]'),
       ()=>state.raw===raw?audio.music:{},traffic);
-    const mystery=createMysteryAdapter(game,lostLetterScenario,{onCue:kind=>audioController.playCue(kind)});
+    const beacon=createGoalBeacon(game);
+    const mystery=createMysteryAdapter(game,lostLetterScenario,{onCue:kind=>audioController.playCue(kind),beacon});
     const interactions=installInteractionSystem(game,[mystery,furniture,pedestrians],{onVoice:path=>audioController.playVoice(path)});
     const characterManager=installCharacterManager(game,{pedestrians,traffic});
     const mobileControls=installMobileControls(game);
@@ -52,7 +54,7 @@ try {
     installPlaceMarkers(game,{onRunMystery:()=>mystery.start()});
     installMinimap(game,()=>state.raw===raw?route:null);
     globalThis.hakoniwa.audio=audioController;
-    globalThis.hakoniwa.phase2={pedestrians,traffic,furniture,mystery,interactions,characterManager};
+    globalThis.hakoniwa.phase2={pedestrians,traffic,furniture,mystery,interactions,characterManager,beacon};
     let lastTick=performance.now();
     function tickPhase2(now) {
       const dt=Math.min(0.05,Math.max(0,(now-lastTick)/1000));
@@ -63,6 +65,7 @@ try {
         pedestrians.update(dt);
         mystery.update(dt);
         interactions.update();
+        beacon.update(dt);
       }
       requestAnimationFrame(tickPhase2);
     }
@@ -72,7 +75,11 @@ try {
     const {game,state}=globalThis.hakoniwa;
     const start=placeOf(raw,route.start.lat,route.start.lon);
     game.goTo(...start);
-    connectWalkEpisode(menu,globalThis.hakoniwa,raw,route,{onStartMystery:()=>globalThis.hakoniwa.phase2?.mystery.start()});
+    connectWalkEpisode(menu,globalThis.hakoniwa,raw,route,{
+      onStartMystery:()=>globalThis.hakoniwa.phase2?.mystery.start(),
+      beacon:globalThis.hakoniwa.phase2?.beacon,
+      isMysteryActive:()=>Boolean(globalThis.hakoniwa.phase2?.mystery.getState().active)
+    });
     const reset=document.getElementById('reset');
     const upstreamReset=reset.onclick;
     reset.onclick=event=>{

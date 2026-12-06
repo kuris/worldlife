@@ -33,7 +33,7 @@ export function createEpisodeMenu() {
   return menu;
 }
 
-export function connectWalkEpisode(menu,{game,state},raw,route,{onStartMystery}={}) {
+export function connectWalkEpisode(menu,{game,state},raw,route,{onStartMystery,beacon,isMysteryActive}={}) {
   const start=placeOf(raw,route.start.lat,route.start.lon);
   const goal=placeOf(raw,route.destination.lat,route.destination.lon);
   const CAMERA_ORDER=['follow','first','quarter','orbit'];
@@ -95,6 +95,10 @@ export function connectWalkEpisode(menu,{game,state},raw,route,{onStartMystery}=
     const distance=Math.hypot(x-goal[0],z-goal[1]);
     if(distance<=12) arrived=true;
     if(Math.hypot(x-start[0],z-start[1])<=3) arrived=false;
+    if(!isMysteryActive?.()) {
+      if(arrived) beacon?.hide();
+      else beacon?.setTarget(goal[0],goal[1]);
+    }
     hint.textContent=arrived?'은행사거리 도착 · 계속 산책할 수 있습니다.':`은행사거리까지 직선거리 ${Math.round(distance)}m`;
     const timeText=document.getElementById('time-label')?.textContent??'15:00';
     const weatherKey=document.getElementById('weather')?.value??'clear';

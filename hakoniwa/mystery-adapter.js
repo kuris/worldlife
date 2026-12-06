@@ -7,7 +7,7 @@ import { createLocalCoordinates } from './geo-engine.js';
  * Runs data-driven JSON mystery test scenarios (e.g. Lost Letter) using WGS84 coordinates
  * and exposes interactive actors/clues for InteractionSystem.
  */
-export function createMysteryAdapter(game, scenarioData, { onCue } = {}) {
+export function createMysteryAdapter(game, scenarioData, { onCue, beacon } = {}) {
   let active = false;
   let completed = false;
   let stepIndex = 0;
@@ -100,6 +100,8 @@ export function createMysteryAdapter(game, scenarioData, { onCue } = {}) {
     el.querySelector('[data-m-step]').textContent = completed
       ? '완료됨 — 자유롭게 동네를 계속 탐험할 수 있습니다.'
       : (step?.label || '');
+    if (active && !completed && step) beacon?.setTarget(step.x, step.z);
+    else if (active && completed) beacon?.hide();
     if (message) el.querySelector('[data-m-msg]').textContent = message;
   }
 
@@ -114,6 +116,7 @@ export function createMysteryAdapter(game, scenarioData, { onCue } = {}) {
 
   function stop() {
     active = false;
+    beacon?.hide();
     renderBanner();
   }
 
