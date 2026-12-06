@@ -15,7 +15,8 @@ export default defineConfig({
   }],
   optimizeDeps: { exclude:['three-hakoniwa'] },
   build: { rollupOptions: { input: {
-    legacy: entry('./index.html'),
-    hakoniwa: entry('./hakoniwa/index.html')
+    main: entry('./index.html'),
+    hakoniwa: entry('./hakoniwa/index.html'),
+    legacy: entry('./legacy/index.html')
   } } }
 });
