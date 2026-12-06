@@ -6,7 +6,7 @@ export async function loadStreetAvatar(baseUrl) {
   const loader = new GLTFLoader();
   const root = `${baseUrl}assets/people/`;
   const [character, motions] = await Promise.all([
-    fetchPackedGlb(`${root}M_Casual_Hoodie.glb.gz`).then(buffer => loader.parseAsync(buffer, '')),
+    fetchPackedGlb(`${root}M_Casual_2.glb.gz`).then(buffer => loader.parseAsync(buffer, '')),
     fetchPackedGlb(`${root}anims.glb.gz`).then(buffer => loader.parseAsync(buffer, ''))
   ]);
   const model = new THREE.Group();
