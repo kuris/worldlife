@@ -1,3 +1,5 @@
 {
-  "music": {}
+  "music": {
+    "default": "assets/audio/junggye-walk.mp3"
+  }
 }

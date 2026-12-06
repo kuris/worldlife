@@ -13,7 +13,9 @@
 
 The bundled `public/assets/vehicles/{sedan,hatchback}.glb` are original Worldhood vehicle models, MIT, from commit `6207af31e4e5f68fd86eb018ddf1b4fe95a275a4`. The original vehicle notice is in the [Worldhood asset notice](https://github.com/worldhood/worldhood/blob/6207af31e4e5f68fd86eb018ddf1b4fe95a275a4/NOTICE.md), with a local copy of the MIT license in `src/vendor/worldhood/LICENSE`. The vehicles are staged on the OSM road and do not mark mapped parking spaces.
 
-The bundled `public/assets/people/M_Casual_Hoodie.glb.gz` and `anims.glb.gz` are Quaternius character assets under CC0 1.0, distributed by Worldhood commit `6207af31e4e5f68fd86eb018ddf1b4fe95a275a4`. Both the legacy entry and the HakoniwaCity-based entry use the assets. See the [Worldhood asset notice](https://github.com/worldhood/worldhood/blob/6207af31e4e5f68fd86eb018ddf1b4fe95a275a4/NOTICE.md).
+The bundled `public/assets/people/{M_Casual_2,M_Suit,M_Worker,W_Casual,W_Suit,W_Worker}.glb.gz` and `anims*.glb.gz` are Quaternius character assets under CC0 1.0, distributed by Worldhood commit `6207af31e4e5f68fd86eb018ddf1b4fe95a275a4`. Both the legacy entry and the HakoniwaCity-based entry use the assets. See the [Worldhood asset notice](https://github.com/worldhood/worldhood/blob/6207af31e4e5f68fd86eb018ddf1b4fe95a275a4/NOTICE.md).
+
+- `public/assets/audio/junggye-walk.mp3` (2.8 MB, 138.8s, 48 kHz MP3): 로컬 `YuE2 Studio` (`YuE2-3B`, `ar_lora_inst_v3abc` + `nar_lora_joint_v4`, seed `620109`)로 생성한 산책용 기본 배경음악입니다. YuE2-3B 모델 가중치 및 VAE는 **CC BY-NC 4.0 (비상업 전용)**이므로 상업적 출시 전에는 별도 라이선스 음원으로 교체해야 합니다.
 
 The Seoultrain vegetation modules and HakoniwaCity follow rig retain their upstream MIT notices in `src/vendor/`.
 
