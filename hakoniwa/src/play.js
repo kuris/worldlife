@@ -110,7 +110,9 @@ export function createGame(view, { onStatus = () => {}, onAutoLight = () => {}, 
     following = cameraMode !== 'orbit';
     controls.enablePan = !following;
     avatar.visible = cameraMode !== 'first';
-    controls.minDistance = cameraMode === 'first' ? 0.05 : 1;
+    controls.minDistance = cameraMode === 'first' ? 0.05 : 2.5;
+    controls.maxPolarAngle = cameraMode === 'first' ? Math.PI * 0.85 : Math.PI * 0.495;
+    controls.rotateSpeed = cameraMode === 'first' ? -0.55 : 1;
     if (world) world.fog.density = world.fogDensity * (following ? 1 : 0.3);
     if (cameraMode === 'follow') {
       controls.maxDistance = 60;
