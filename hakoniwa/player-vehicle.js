@@ -31,6 +31,7 @@ export function createPlayerVehicleSystem(game, { goalProvider, obstaclesProvide
   const cache = new Map();
   let currentWorld = null;
   let vehicles = [];
+  let scatterCars = [];
   let active = null;
   let cameraMode = 'chase';
   let statusNotice = '';
@@ -65,14 +66,15 @@ export function createPlayerVehicleSystem(game, { goalProvider, obstaclesProvide
     return tpl;
   }
 
-  async function spawnVehicle(type = 'sedan', x, z, heading = 0, status = 'Available') {
+  async function spawnVehicle(type = 'sedan', x, z, heading = 0, status = 'Available', { exact = false } = {}) {
     const world = game.world;
     if (!world) return null;
     const tpl = await loadModel(type);
     if (game.world !== world) return null;
 
     const spec = VEHICLE_MODELS[type] || VEHICLE_MODELS.sedan;
-    const safePt = world.surface.classAt(x, z) !== C.BUILDING && world.surface.canWalk(x, z, world.surface.heightAt(x, z), 'free')
+    const notBuilding = world.surface.classAt(x, z) !== C.BUILDING;
+    const safePt = (exact && notBuilding) || (notBuilding && world.surface.canWalk(x, z, world.surface.heightAt(x, z), 'free'))
       ? [x, z]
       : (world.surface.nearestFree(x, z, 'free', 24) || [x, z]);
 
@@ -215,6 +217,49 @@ export function createPlayerVehicleSystem(game, { goalProvider, obstaclesProvide
     game.controls.update();
   }
 
+  function collectScatterCars(world) {
+    scatterCars = [];
+    if (!world?.city) return;
+    const meshes = {};
+    world.city.traverse(obj => {
+      if (obj.isInstancedMesh && /^Cars (sedan|kei)( glass)?$/.test(obj.name)) {
+        meshes[obj.name] = obj;
+      }
+    });
+    const m = new THREE.Matrix4();
+    const pos = new THREE.Vector3();
+    const quat = new THREE.Quaternion();
+    const scl = new THREE.Vector3();
+    const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+    for (const [bodyName, glassName, vType] of [
+      ['Cars sedan', 'Cars sedan glass', 'sedan'],
+      ['Cars kei', 'Cars kei glass', 'hatchback']
+    ]) {
+      const body = meshes[bodyName];
+      if (!body) continue;
+      const glass = meshes[glassName] || null;
+      for (let i = 0; i < body.count; i++) {
+        body.getMatrixAt(i, m);
+        m.decompose(pos, quat, scl);
+        if (scl.x < 0.05) continue;
+        euler.setFromQuaternion(quat, 'YXZ');
+        scatterCars.push({
+          id: `scatter-${vType}-${i}`,
+          type: vType,
+          label: VEHICLE_MODELS[vType]?.label || '승용차',
+          index: i,
+          body,
+          glass,
+          x: pos.x,
+          y: pos.y,
+          z: pos.z,
+          heading: euler.y,
+          claimed: false
+        });
+      }
+    }
+  }
+
   function update(dt) {
     const world = game.world;
     if (world && world !== currentWorld) {
@@ -222,6 +267,7 @@ export function createPlayerVehicleSystem(game, { goalProvider, obstaclesProvide
       vehicles = [];
       active = null;
       hud.hidden = true;
+      collectScatterCars(world);
       // Spawn default tutorial / free-roam car near player start
       const px = game.player.position.x + 6;
       const pz = game.player.position.z - 5;
@@ -303,8 +349,8 @@ export function createPlayerVehicleSystem(game, { goalProvider, obstaclesProvide
   });
 
   function getInteractables() {
-    if (active) return [];
-    return vehicles
+    if (active || eraId === '1900') return [];
+    const own = vehicles
       .filter(v => v.status === 'Available' || v.status === 'Parked')
       .map(v => ({
         id: v.id,
@@ -316,6 +362,31 @@ export function createPlayerVehicleSystem(game, { goalProvider, obstaclesProvide
         detail: `${v.label}에 탑승했습니다. [W/S] 가속·후진, [A/D] 조향, [E] 하차`,
         onInteract() { board(v); }
       }));
+    const hiddenMat = new THREE.Matrix4().makeScale(0, 0, 0);
+    const scattered = scatterCars
+      .filter(c => !c.claimed)
+      .map(c => ({
+        id: c.id,
+        type: 'vehicle',
+        name: `${c.label} 탑승`,
+        x: c.x,
+        y: c.y,
+        z: c.z,
+        detail: `${c.label}에 탑승했습니다. [W/S] 가속·후진, [A/D] 조향, [E] 하차`,
+        async onInteract() {
+          if (c.claimed || active) return;
+          c.claimed = true;
+          c.body.setMatrixAt(c.index, hiddenMat);
+          c.body.instanceMatrix.needsUpdate = true;
+          if (c.glass) {
+            c.glass.setMatrixAt(c.index, hiddenMat);
+            c.glass.instanceMatrix.needsUpdate = true;
+          }
+          const v = await spawnVehicle(c.type, c.x, c.z, c.heading, 'Available', { exact: true });
+          if (v) board(v);
+        }
+      }));
+    return [...own, ...scattered];
   }
 
   return {

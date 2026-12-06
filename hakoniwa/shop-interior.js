@@ -162,27 +162,31 @@ export function createShopInteriorSystem(game, { eraEngine, onAudioCue } = {}) {
     const matGeo = new THREE.PlaneGeometry(1.3, 0.75);
     let idx = 0;
 
+    const scoreSurface = cls => (cls === C.SIDEWALK ? 4 : cls === C.PLAZA ? 3 : cls === C.PATH ? 2 : cls === C.ROAD ? 1 : 0);
+
     for (const b of world.scene.buildings || []) {
-      if (doors.length >= 45) break;
-      if (b.kind !== 'shop' && b.osmUse !== 'commercial' && b.osmUse !== 'retail') continue;
       const ring = b.rings?.[0];
       if (!ring || ring.length < 3) continue;
 
       let bestPt = null;
+      let bestScore = -1;
       for (let i = 0; i < ring.length; i++) {
         const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length];
         const len = Math.hypot(bx - ax, bz - az);
-        if (len < 3.5) continue;
+        if (len < 3.0) continue;
         const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
         const nx = -(bz - az) / len, nz = (bx - ax) / len;
         for (const s of [1.4, -1.4]) {
           const tx = mx + nx * s, tz = mz + nz * s;
-          if (world.surface.classAt(tx, tz) !== C.BUILDING && world.surface.canWalk(tx, tz, null, 'free')) {
+          const cls = world.surface.classAt(tx, tz);
+          if (cls === C.BUILDING || cls === C.WATER) continue;
+          if (!world.surface.canWalk(tx, tz, null, 'free')) continue;
+          const sc = scoreSurface(cls) * 100 + Math.min(len, 40);
+          if (sc > bestScore) {
+            bestScore = sc;
             bestPt = { x: tx, z: tz, yaw: Math.atan2(nx * s, nz * s) };
-            break;
           }
         }
-        if (bestPt) break;
       }
       if (!bestPt) continue;
 
@@ -193,7 +197,12 @@ export function createShopInteriorSystem(game, { eraEngine, onAudioCue } = {}) {
       pad.position.set(bestPt.x, y + 0.04, bestPt.z);
       matGroup.add(pad);
 
-      const shopMeta = SHOP_TYPES[idx % SHOP_TYPES.length];
+      const isShop = b.kind === 'shop' || b.osmUse === 'commercial' || b.osmUse === 'retail' || b.tags?.includes?.('shop');
+      const shopMeta = isShop
+        ? SHOP_TYPES[idx % SHOP_TYPES.length]
+        : (b.kind === 'apartment' || (b.levels && b.levels >= 5))
+          ? { name: b.name || '아파트 단지 로비', shelf: '우편함과 엘리베이터 안내판, 동네 공지사항이 붙어 있습니다.', clerk: '안녕하세요! 오늘도 좋은 하루 보내세요.' }
+          : { name: b.name || '동네 상가 · 주택', shelf: '단정한 실내 가구와 생활 소품들이 놓여 있습니다.', clerk: '어서 오세요! 잠시 쉬었다 가세요.' };
       doors.push({
         id: `shop-door-${idx + 1}`,
         x: bestPt.x,
