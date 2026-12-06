@@ -9,6 +9,7 @@
 .seoul-minimap [data-marker-kind=start]{fill:#41878a}
 .seoul-minimap [data-marker-kind=goal]{fill:#bf5e50}
 .seoul-minimap [data-marker-kind=saved]{fill:#805bb0}
+.seoul-minimap [data-map-target]{fill:#ff2b4a;stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke}
 .seoul-minimap [data-map-player]{fill:#1c495d;stroke:#fff;stroke-width:1;vector-effect:non-scaling-stroke}
 .seoul-minimap footer{margin-top:4px}
 .seoul-minimap footer button{padding:2px 6px;min-height:20px;font-size:10px}

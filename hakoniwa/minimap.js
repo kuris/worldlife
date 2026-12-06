@@ -4,7 +4,7 @@ import {readPlaceMarkers} from './place-markers.js';
 import './minimap.css';
 
 const SVG='http://www.w3.org/2000/svg';
-export function installMinimap(game,episodeForScene) {
+export function installMinimap(game,episodeForScene,getBeaconTarget=null) {
   const panel=document.createElement('aside');
   panel.className='seoul-minimap';
   panel.setAttribute('aria-label','미니맵');
@@ -14,19 +14,22 @@ export function installMinimap(game,episodeForScene) {
     <svg role="img" aria-label="도로, 건물 및 캐릭터 위치">
       <path data-map-buildings></path><path data-map-roads></path>
       <path data-map-route></path><g data-map-markers></g><g data-map-episode></g>
+      <circle data-map-target hidden></circle>
       <path data-map-player d="M 0 12 L -8 -9 L 0 -5 L 8 -9 Z"></path>
     </svg>
-    <footer><button type="button" aria-pressed="true">경로 안내</button><small>© OpenStreetMap</small></footer>`;
+    <footer><button type="button" data-guide aria-pressed="true">경로 안내</button><button type="button" data-follow-map aria-pressed="true">따라가기</button><small>© OSM</small></footer>`;
   document.body.append(panel);
   const svg=panel.querySelector('svg');
   const roads=svg.querySelector('[data-map-roads]');
   const buildings=svg.querySelector('[data-map-buildings]');
   const route=svg.querySelector('[data-map-route]');
   const player=svg.querySelector('[data-map-player]');
+  const targetDot=svg.querySelector('[data-map-target]');
   const points=svg.querySelector('[data-map-episode]');
   const markers=svg.querySelector('[data-map-markers]');
-  const guide=panel.querySelector('button');
-  let world,coordinates,showGuide=true;
+  const guide=panel.querySelector('[data-guide]');
+  const followBtn=panel.querySelector('[data-follow-map]');
+  let world,coordinates,showGuide=true,followPlayer=true;
   function pin({x,z},label,kind) {
     const dot=document.createElementNS(SVG,'circle');
     dot.setAttribute('cx',x);
@@ -71,10 +74,29 @@ export function installMinimap(game,episodeForScene) {
     if(!game.world) {panel.hidden=true;return;}
     panel.hidden=false;
     if(game.world!==world) load(game.world);
+    const scene=world.scene;
     const {x,z}=game.player.position;
     const yaw=game.player.rotation.y;
-    player.setAttribute('transform',`translate(${x} ${z}) rotate(${-yaw*180/Math.PI}) scale(${world.scene.size/740})`);
+    const span=followPlayer?Math.min(scene.size,240):scene.size;
+    if(followPlayer) svg.setAttribute('viewBox',`${x-span/2} ${z-span/2} ${span} ${span}`);
+    else svg.setAttribute('viewBox',`${-scene.size/2} ${-scene.size/2} ${scene.size} ${scene.size}`);
+    const target=getBeaconTarget?.();
+    if(target) {
+      targetDot.removeAttribute('hidden');
+      targetDot.setAttribute('cx',target.x);
+      targetDot.setAttribute('cy',target.z);
+      targetDot.setAttribute('r',span*.028);
+    } else {
+      targetDot.setAttribute('hidden','');
+    }
+    player.setAttribute('transform',`translate(${x} ${z}) rotate(${-yaw*180/Math.PI}) scale(${span/740*1.4})`);
   }
+  followBtn.onclick=()=>{
+    followPlayer=!followPlayer;
+    followBtn.setAttribute('aria-pressed',String(followPlayer));
+    update();
+    game.canvas.focus();
+  };
   guide.onclick=()=>{
     showGuide=!showGuide;
     guide.setAttribute('aria-pressed',String(showGuide));

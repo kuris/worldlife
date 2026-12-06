@@ -71,6 +71,9 @@ export function createGoalBeacon(game) {
     },
     get visible() {
       return group.visible;
+    },
+    getTarget() {
+      return group.visible ? { x: group.position.x, z: group.position.z } : null;
     }
   };
 }

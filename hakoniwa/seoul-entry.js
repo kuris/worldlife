@@ -52,7 +52,7 @@ try {
     characterManager.reapply();
     installGeoPanel(game);
     installPlaceMarkers(game,{onRunMystery:()=>mystery.start()});
-    installMinimap(game,()=>state.raw===raw?route:null);
+    installMinimap(game,()=>state.raw===raw?route:null,()=>beacon.getTarget());
     globalThis.hakoniwa.audio=audioController;
     globalThis.hakoniwa.phase2={pedestrians,traffic,furniture,mystery,interactions,characterManager,beacon};
     let lastTick=performance.now();
