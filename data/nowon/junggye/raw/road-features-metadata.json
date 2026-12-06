@@ -1,0 +1,7 @@
+{
+  "source": "OpenStreetMap Overpass API",
+  "retrievedAt": "2026-12-06T06:15:16.775Z",
+  "bbox": "37.646,127.073,37.654,127.084",
+  "licence": "ODbL 1.0",
+  "note": "Separate crossing, signal, stop and bus stop source data."
+}

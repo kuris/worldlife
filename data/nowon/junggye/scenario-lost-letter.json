@@ -1,0 +1,48 @@
+{
+  "format": "seoul-life-scenario-v1",
+  "id": "junggye-lost-letter",
+  "regionId": "nowon-junggye",
+  "title": "테스트 이벤트 — 잃어버린 편지",
+  "fictionalNotice": "실제 중계동을 배경으로 한 가상의 테스트 시나리오입니다.",
+  "steps": [
+    {
+      "id": "bus-stop",
+      "kind": "proximity",
+      "label": "1단계: 중계로 버스정류장 근처로 이동하세요.",
+      "lat": 37.64912,
+      "lon": 127.08115,
+      "radius": 22,
+      "message": "정류장 근처에서 누군가 급히 무언가를 찾고 있는 듯합니다."
+    },
+    {
+      "id": "talk-minjun",
+      "kind": "interact",
+      "actorName": "민준 (가상 주민)",
+      "label": "2단계: 정류장 앞 민준에게 말을 거세요 (E).",
+      "lat": 37.64914,
+      "lon": 127.08118,
+      "radius": 6,
+      "dialogue": "민준: \"방금 중계로 모퉁이에서 낡은 편지 봉투를 떨어뜨린 것 같아요. 근처 바닥을 한 번 살펴봐 주실래요?\""
+    },
+    {
+      "id": "inspect-letter",
+      "kind": "clue",
+      "actorName": "떨어진 편지",
+      "label": "3단계: 모퉁이에 떨어진 편지를 조사하세요 (E).",
+      "lat": 37.64935,
+      "lon": 127.08095,
+      "radius": 6,
+      "clueItem": "낡은 편지 봉투",
+      "dialogue": "편지에는 '오후 5시, 은행사거리 우체통 앞 벤치에서 만나자'라고 적혀 있습니다."
+    },
+    {
+      "id": "arrive-eunhaeng",
+      "kind": "proximity",
+      "label": "4단계: 편지에 적힌 은행사거리로 이동하세요.",
+      "lat": 37.6506547,
+      "lon": 127.0767397,
+      "radius": 20,
+      "message": "은행사거리에 도착했습니다! 테스트 이벤트 '잃어버린 편지'가 완료되었습니다."
+    }
+  ]
+}

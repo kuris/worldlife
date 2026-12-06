@@ -1,0 +1,513 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-06T06:14:06Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+    {
+      "type": "node",
+      "id": 357861055,
+      "lat": 37.64744,
+      "lon": 127.07395,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "롯데우성아파트",
+        "name:en": "Lotte Useong Apt.",
+        "name:ko": "롯데우성아파트",
+        "name:ko-Latn": "Rotdeuseongapateu",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1132;1143;1224;1131"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357861082,
+      "lat": 37.64664,
+      "lon": 127.07429,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "불암중학교",
+        "name:en": "Buram Middle School",
+        "name:ko": "불암중학교",
+        "name:ko-Latn": "Buramjunghakgyo",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1132;1221"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357861750,
+      "lat": 37.64847,
+      "lon": 127.08053,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "불암고등학교",
+        "name:en": "Buram High School",
+        "name:ko": "불암고등학교",
+        "name:ko-Latn": "Buramgodeunghakgyo",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1131;1141;1140;1143"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357862313,
+      "lat": 37.65078,
+      "lon": 127.07488,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "중계주공5단지514동",
+        "name:en": "Junggyejugong 5 Danji 514 Dong",
+        "name:ko": "중계주공5단지514동",
+        "name:ko-Latn": "Junggyejugong 5 Danji 514 Dong",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1135"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357862352,
+      "lat": 37.65247,
+      "lon": 127.0738,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "청암고등기술학교",
+        "name:en": "Cheongam Technical High School",
+        "name:ko": "청암고등기술학교",
+        "name:ko-Latn": "Cheongamgodeunggisulhakgyo",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1135"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357866888,
+      "lat": 37.6460306,
+      "lon": 127.0816523,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "노원우체국",
+        "name:en": "Nowon Post Office",
+        "name:ko": "노원우체국",
+        "name:ko-Latn": "Nowonucheguk",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1141;1143;1142;1221"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357866890,
+      "lat": 37.64727,
+      "lon": 127.07674,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "대림벽산아파트",
+        "name:en": "Daerimbyeoksan Apt.",
+        "name:ko": "대림벽산아파트",
+        "name:ko-Latn": "Daerimbyeoksanapateu",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1141",
+        "shelter": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357866896,
+      "lat": 37.6496,
+      "lon": 127.07683,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "은행사거리",
+        "name:en": "Bank Crossroad",
+        "name:ko": "은행사거리",
+        "name:ko-Latn": "Eunhaengsageori",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1141;1131;1140;1143;1224;1142"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357866904,
+      "lat": 37.65183,
+      "lon": 127.07751,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "중계1동주민센터",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1142;1140;1224"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357866912,
+      "lat": 37.64809,
+      "lon": 127.07939,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "중계주공6단지상가",
+        "name:en": "Junggyejugong 6 Complex",
+        "name:ko": "중계주공6단지상가",
+        "name:ko-Latn": "Junggyejugong 6 Danji",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1142;1140;1131;1221"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357866945,
+      "lat": 37.6487537,
+      "lon": 127.0764694,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "은행사거리",
+        "name:en": "Bank Crossroad",
+        "name:ko": "은행사거리",
+        "name:ko-Latn": "Eunhaengsageori",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1142;1141;1224;1143"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357867160,
+      "lat": 37.6506158,
+      "lon": 127.0805008,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "노원문화예술회관, 불암초등학교",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1141;1143"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357867165,
+      "lat": 37.6472,
+      "lon": 127.07636,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "양지근린공원",
+        "name:en": "Yangji Neighborhood Park",
+        "name:ko": "양지근린공원",
+        "name:ko-Latn": "Yangjigeullingongwon",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1141",
+        "shelter": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357867397,
+      "lat": 37.6505483,
+      "lon": 127.07758,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "신한은행중계본동지점",
+        "name:en": "Sinhan Bank Junggyebondongjijeom",
+        "name:ko": "신한은행중계본동지점",
+        "name:ko-Latn": "Sinhaneunhaengjunggyebondongjijeom",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1140;1143;1141;1131"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357867403,
+      "lat": 37.6515253,
+      "lon": 127.076818,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "중계1동주민센터",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1140;1142;1135;1224"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357867410,
+      "lat": 37.64799,
+      "lon": 127.07742,
+      "tags": {
+        "bench": "yes",
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "중계주공6단지",
+        "name:en": "Junggyejugong 6 Complex",
+        "name:ko": "중계주공6단지",
+        "name:ko-Latn": "Junggyejugong 6 Danji",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1140;1221;1142;1131",
+        "shelter": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357867857,
+      "lat": 37.6498374,
+      "lon": 127.0808461,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "노원문화예술회관.불암고등학교",
+        "name:en": "Buram High School",
+        "name:ko": "노원문화예술회관.불암고등학교",
+        "name:ko-Latn": "Buramchodeunghakgyo",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1143;1141;1140;1131"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357867955,
+      "lat": 37.65068,
+      "lon": 127.07737,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "기업은행중계동지점",
+        "name:en": "Gieop Bank Junggyedongjijeom",
+        "name:ko": "기업은행중계동지점",
+        "name:ko-Latn": "Gieopeunhaengjunggyedongjijeom",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1143;1141"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357868005,
+      "lat": 37.6478,
+      "lon": 127.07744,
+      "tags": {
+        "bench": "no",
+        "bin": "no",
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "대림벽산아파트",
+        "name:en": "Daerimbyeoksan Apt.",
+        "name:ko": "대림벽산아파트",
+        "name:ko-Latn": "Daerimbyeoksanapateu",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1142;1221",
+        "shelter": "no"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357868012,
+      "lat": 37.6479342,
+      "lon": 127.079921,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "중계주공7단지",
+        "name:en": "Junggyejugong 7 Complex",
+        "name:ko": "중계주공7단지",
+        "name:ko-Latn": "Junggyejugong 7 Danji",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1142;1221",
+        "shelter": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357868023,
+      "lat": 37.6494002,
+      "lon": 127.0810315,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "영신여자고등학교입구",
+        "name:en": "Yeongsin Womens High School Entrance",
+        "name:ko": "영신여자고등학교입구",
+        "name:ko-Latn": "Yeongsinyeojagodeunghakgyoipgu",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1143;1141"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357868035,
+      "lat": 37.6461316,
+      "lon": 127.08186,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "노원우체국",
+        "name:en": "Nowon Post Office",
+        "name:ko": "노원우체국",
+        "name:ko-Latn": "Nowonucheguk",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1143;1141;1142;1221"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357870558,
+      "lat": 37.64651,
+      "lon": 127.07407,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "불암중학교",
+        "name:en": "Buram Middle School",
+        "name:ko": "불암중학교",
+        "name:ko-Latn": "Buramjunghakgyo",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1221;1132"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357870568,
+      "lat": 37.64744,
+      "lon": 127.08063,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "중계본동주민센터",
+        "name:en": "Junggyebon Office",
+        "name:ko-Latn": "Junggyebondongsamuso",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1221;1143;1141;1142"
+      }
+    },
+    {
+      "type": "node",
+      "id": 357871267,
+      "lat": 37.64763,
+      "lon": 127.07391,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "중계주공10단지.중계건영3차아파트",
+        "name:en": "Junggyejugong 10 Complex",
+        "name:ko": "중계주공10단지",
+        "name:ko-Latn": "Junggyejugong 10 Danji",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform",
+        "route_ref": "1224;1131;1143;1132"
+      }
+    },
+    {
+      "type": "node",
+      "id": 12988944837,
+      "lat": 37.6524626,
+      "lon": 127.0777341,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "중계1동주민센터. 은행사거리",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform"
+      }
+    },
+    {
+      "type": "node",
+      "id": 12988944838,
+      "lat": 37.6529285,
+      "lon": 127.0736619,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "동광모자원 맞은편",
+        "network": "서울특별시 시내버스",
+        "network:ko": "서울특별시 시내버스",
+        "network:wikidata": "Q3724007",
+        "public_transport": "platform"
+      }
+    }
+  ]
+}

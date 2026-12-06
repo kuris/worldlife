@@ -1,0 +1,81 @@
+{
+  "generatedAt": "2026-12-06T06:10:52.875Z",
+  "source": "OpenStreetMap ways 380903053 and 668807296, ending at shared junction node 436842535",
+  "routePointCount": 12,
+  "routeSegmentMeters": [
+    64.33,
+    30.02,
+    18.3,
+    29.79,
+    52.54,
+    6,
+    15.49,
+    106.09,
+    86.55,
+    46.41,
+    93.54
+  ],
+  "routeConnected": true,
+  "footprintClearance": {
+    "samples": 2214,
+    "blockedSegments": []
+  },
+  "junctionRoads": [
+    "중계로",
+    "한글비석로"
+  ],
+  "startRoadDistanceMeters": 0,
+  "destinationRoadDistanceMeters": 0,
+  "buildings": [
+    {
+      "name": "진로대림아파트",
+      "height": 34,
+      "nearestRoadMeters": 31.9,
+      "plausible": true
+    },
+    {
+      "name": "진로대림 상가동",
+      "height": 12,
+      "nearestRoadMeters": 14.5,
+      "plausible": true
+    },
+    {
+      "name": "중계로14가길 상가동",
+      "height": 16,
+      "nearestRoadMeters": 83.48,
+      "plausible": true
+    },
+    {
+      "name": "중계주공 601동",
+      "height": 37,
+      "nearestRoadMeters": 189.61,
+      "plausible": true
+    },
+    {
+      "name": "중계주공 602동",
+      "height": 37,
+      "nearestRoadMeters": 168.18,
+      "plausible": true
+    },
+    {
+      "name": "삼부프라자",
+      "height": 30,
+      "nearestRoadMeters": 75.72,
+      "plausible": true
+    },
+    {
+      "name": "유경빌딩",
+      "height": 38,
+      "nearestRoadMeters": 150.07,
+      "plausible": true
+    },
+    {
+      "name": "노원문화예술회관",
+      "height": 18,
+      "nearestRoadMeters": 32.17,
+      "plausible": true
+    }
+  ],
+  "invalidBuildings": [],
+  "warnings": []
+}

@@ -1,0 +1,30 @@
+{
+  "name": "korean-city",
+  "extends": "japan-city",
+  "trafficSide": "right",
+  "roads": {
+    "street": {"center": "solidYellow"}
+  },
+  "signs": {
+    "script": "text",
+    "texts": ["동네 카페", "서점", "약국", "분식", "꽃집", "부동산", "세탁소", "빵집", "문구", "식당", "안경", "반찬가게"],
+    "addressPlaques": {
+      "1014984086": {
+        "name": "진로대림아파트",
+        "address": "중계로14가길 5"
+      }
+    },
+    "academyDistrict": {
+      "lat": 37.6506547,
+      "lon": 127.0767397,
+      "radius": 130,
+      "facades": [
+        {"wall":"#987367","finish":"academyBrick"},
+        {"wall":"#c1b29a","finish":"punched"},
+        {"wall":"#9d8a76","finish":"academyBrick"}
+      ],
+      "academy": ["생각하는 수학", "미래 영어학원", "한빛 과학", "다온 국어", "올바른 논술", "집중 독서실", "꿈나무 미술"],
+      "street": ["은행골 문구", "모퉁이 분식", "느린 오후 카페", "우리동네 약국", "작은책방", "하루 김밥", "다정 베이커리"]
+    }
+  }
+}

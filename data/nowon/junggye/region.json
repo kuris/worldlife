@@ -1,0 +1,25 @@
+{
+  "format": "seoul-life-region-v1",
+  "id": "nowon-junggye",
+  "name": "서울 노원구 중계동",
+  "country": "KR",
+  "episode": "중계동 산책",
+  "center": {
+    "lat": 37.6495966,
+    "lon": 127.07922755
+  },
+  "size": 920,
+  "theme": "korean-city",
+  "start": {
+    "name": "진로대림아파트",
+    "address": "서울특별시 노원구 중계로14가길 5",
+    "lat": 37.6485385,
+    "lon": 127.0817154
+  },
+  "destination": {
+    "name": "은행사거리",
+    "lat": 37.6506547,
+    "lon": 127.0767397
+  },
+  "license": "Map data © OpenStreetMap contributors (ODbL); Building supplement © Overture Maps Foundation"
+}

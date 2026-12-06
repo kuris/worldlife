@@ -1,0 +1,9 @@
+.seoul-markers{position:fixed;right:12px;bottom:12px;z-index:4;width:min(300px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:10px 13px;color:#25353a;background:#fffffff3;border:1px solid #c6d2d5;border-radius:12px;box-shadow:0 6px 24px #1c2b3033}
+.seoul-markers output{display:block;white-space:pre-line;font-variant-numeric:tabular-nums;margin-top:8px}
+.seoul-markers textarea{display:block;width:100%;font:inherit;resize:vertical}
+.seoul-marker-actions{display:flex;gap:5px;margin:8px 0}
+body.photo .seoul-markers{display:none}
+.seoul-building-inspector{margin-top:8px;border-top:1px solid #d6dfe0;padding-top:6px}
+.seoul-building-inspector summary{cursor:pointer;margin-bottom:5px}
+.seoul-building-inspector output{margin:4px 0}
+canvas.seoul-picking{cursor:crosshair}

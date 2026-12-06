@@ -1,0 +1,15 @@
+.seoul-minimap{position:fixed;z-index:2;right:12px;bottom:36px;width:190px;padding:8px;color:#244149;background:#fbfbf3ee;border:1px solid #c4d0cf;border-radius:12px;box-shadow:0 5px 20px #1c2b3033}
+.seoul-minimap header,.seoul-minimap footer{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.seoul-minimap header{padding:0 3px 5px;font-size:12px}
+.seoul-minimap svg{display:block;width:100%;aspect-ratio:1;background:#dfe6db;border-radius:5px}
+.seoul-minimap [data-map-buildings]{fill:#a6a397;fill-rule:evenodd}
+.seoul-minimap [data-map-roads]{fill:none;stroke:#fffaf0;stroke-width:1;vector-effect:non-scaling-stroke}
+.seoul-minimap [data-map-route]{fill:none;stroke:#b47332;stroke-width:1.6;vector-effect:non-scaling-stroke}
+.seoul-minimap [data-marker-kind]{stroke:#fff9ee;stroke-width:1;vector-effect:non-scaling-stroke}
+.seoul-minimap [data-marker-kind=start]{fill:#41878a}
+.seoul-minimap [data-marker-kind=goal]{fill:#bf5e50}
+.seoul-minimap [data-marker-kind=saved]{fill:#805bb0}
+.seoul-minimap [data-map-player]{fill:#1c495d;stroke:#fff;stroke-width:1;vector-effect:non-scaling-stroke}
+.seoul-minimap footer{margin-top:4px}
+.seoul-minimap footer button{padding:2px 6px;min-height:20px;font-size:10px}
+body.photo .seoul-minimap{display:none}

@@ -1,0 +1,24 @@
+.seoul-geo{position:fixed;z-index:3;top:12px;right:12px;width:min(278px,calc(100vw - 24px));color:#25353a;background:#fffffff2;border:1px solid #c6d2d5;border-radius:12px;box-shadow:0 6px 24px #1c2b3033}
+.seoul-geo:not([open]){width:auto}
+.seoul-geo summary{padding:9px 13px;cursor:pointer;font-weight:650}
+.seoul-geo section{padding:0 13px 13px}
+.seoul-geo output{display:block;white-space:pre-line;font-variant-numeric:tabular-nums;margin-bottom:6px}
+.seoul-geo form{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.seoul-geo form button{grid-column:1/-1;justify-self:start}
+.seoul-geo [data-status]{display:block;margin-top:6px;user-select:text}
+body.photo .seoul-geo{display:none}
+.seoul-geo [data-map-host]{margin-top:8px}
+.seoul-map-tools{display:flex;align-items:end;gap:5px;margin:7px 0}
+.seoul-map-tools label{margin:0;min-width:0}
+.seoul-geo [data-region-map]{display:block;width:100%;aspect-ratio:1;background:#dee5df;touch-action:none;cursor:crosshair;border-radius:7px}
+.seoul-geo [data-buildings]{fill:#a39d91;fill-rule:evenodd}
+.seoul-geo [data-roads]{fill:none;stroke:#f9f7ee;stroke-width:1.2;vector-effect:non-scaling-stroke}
+.seoul-geo [data-extent]{fill:#357c8a25;stroke:#357c8a;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
+.seoul-geo [data-player]{fill:#e6833c;stroke:#fff;vector-effect:non-scaling-stroke}
+.seoul-geo [data-center]{fill:#357c8a;stroke:#fff;vector-effect:non-scaling-stroke}
+.seoul-geo [data-markers] circle{fill:#805bb0;stroke:#fff;vector-effect:non-scaling-stroke}
+.seoul-geo [data-map-content] small{display:block;margin:4px 0}
+.seoul-geo{max-height:calc(100vh - 24px);overflow:auto}
+.seoul-geo [data-preset-host]{margin-top:7px;border-top:1px solid #dce5e7}
+.seoul-geo [data-preset-host] summary{padding:7px 0}
+.seoul-preset-actions{display:flex;gap:5px;margin-top:7px}
