@@ -38,7 +38,7 @@ export function buildWorld(scene, preset, options = {}) {
   // sky and light (not part of the GLB export)
   const mood = preset.mood, environment = new THREE.Group();
   environment.name = 'Environment';
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(scene.size * 4, 32, 16), new THREE.MeshBasicMaterial({ map: skyTexture(mood.skyTop, mood.skyHorizon, mood.clouds, { cloudColor: mood.cloudColor, stars: mood.night && !mood.precipitation }), side: THREE.BackSide, fog: false, depthWrite: false }));
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(scene.size * 4, 32, 16), new THREE.MeshBasicMaterial({ map: skyTexture(mood.skyTop, mood.skyHorizon, mood.clouds, { cloudColor: mood.cloudColor, stars: mood.night && !mood.precipitation && preset.conditions?.weather !== 'cloudy' && preset.conditions?.weather !== 'fog' }), side: THREE.BackSide, fog: false, depthWrite: false }));
   sky.name = 'Sky';
   // Backdrop: a ring of hazy hills and rooftops outside the town, so a street does not end in bare sky and the view gains depth.
   // From high above the diorama look matters more, so it fades out (see update below, by eye height).
@@ -184,7 +184,7 @@ export function buildWorld(scene, preset, options = {}) {
     railway: { tracks: scene.roads.filter(r => r.kind === 'rail').length, viaducts: railway.userData.viaducts || 0, crossings: railway.userData.crossings || 0, stations: railway.userData.stations || 0, platforms: railway.userData.platforms || 0, trains: railway.userData.trains || 0 } };
   const c = preset.conditions || {};
   const look = mood.night ? 'night' : c.weather === 'rain' ? 'rain' : c.weather === 'snow' ? 'snow' : 'sunny';
-  const skyTint = { top: mood.skyTop, horizon: mood.skyHorizon, ground: mood.fog, cloud: mood.cloudColor, cover: c.weather === 'cloudy' ? 0.8 : undefined, sunPower: c.time === 'morning' || c.time === 'evening' ? 0.9 : undefined };
+  const skyTint = { top: mood.skyTop, horizon: mood.skyHorizon, ground: mood.fog, cloud: mood.cloudColor, cover: c.weather === 'cloudy' || c.weather === 'fog' || Boolean(mood.precipitation) ? 0.85 : undefined, stars: mood.night && !mood.precipitation && c.weather !== 'cloudy' && c.weather !== 'fog' ? 1 : 0, sunPower: c.time === 'morning' || c.time === 'evening' ? 0.9 : undefined };
   // Move the time of day only (sun direction, light colour, fog). Window lights and the sky are rebuilt on a rebuild
   const previewTime = hour => {
     const T = timeAt(hour, preset.baseMood || mood), k = preset.conditions || {};

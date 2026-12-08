@@ -20,6 +20,7 @@ import { createPlayerVehicleSystem } from './player-vehicle.js';
 import { createTutorialSystem } from './tutorial.js';
 import { createPhoneBoothSystem } from './phone-booth.js';
 import { createShopInteriorSystem } from './shop-interior.js';
+import { createEunhaengsageoriPilot } from './eunhaengsageori-pilot.js';
 import audio from '../data/nowon/junggye/audio.json';
 import lostLetterScenario from '../data/nowon/junggye/scenario-lost-letter.json';
 import eraCallScenario from '../data/nowon/junggye/scenario-1988-call.json';
@@ -48,6 +49,7 @@ try {
       document.getElementById('status').textContent='기본 캐릭터를 불러오지 못해 임시 캐릭터로 시작합니다.';
     }
     const furniture=createStreetFurnitureSystem(game);
+    const pilot=createEunhaengsageoriPilot(game);
     const traffic=createTrafficSystem(game);
     const pedestrians=createPedestrianSystem(game);
     let playerVehicleRef=null;
@@ -110,7 +112,17 @@ try {
     });
     installMinimap(game,()=>state.raw===raw?route:null,()=>beacon.getTarget(),()=>shopInterior.getOutdoorPosition());
     globalThis.hakoniwa.audio=audioController;
-    globalThis.hakoniwa.phase2={pedestrians,traffic,furniture,mystery,interactions,characterManager,beacon,eraEngine,playerVehicle,tutorial,phoneBooth,shopInterior};
+    globalThis.hakoniwa.pilot=pilot;
+    globalThis.hakoniwa.setQuality=level=>{
+      const q=game.setQuality(level);
+      pilot.setQuality(q);
+      const qEl=document.getElementById('quality');
+      if(qEl) qEl.value=q;
+      return q;
+    };
+    const qualityEl=document.getElementById('quality');
+    if(qualityEl) qualityEl.onchange=()=>globalThis.hakoniwa.setQuality(qualityEl.value);
+    globalThis.hakoniwa.phase2={pedestrians,traffic,furniture,pilot,mystery,interactions,characterManager,beacon,eraEngine,playerVehicle,tutorial,phoneBooth,shopInterior};
     let lastTick=performance.now();
     function tickPhase2(now) {
       const dt=Math.min(0.05,Math.max(0,(now-lastTick)/1000));
@@ -120,6 +132,7 @@ try {
         phoneBooth.update();
         shopInterior.update(dt);
         furniture.update();
+        pilot.update(dt);
         traffic.update(dt);
         pedestrians.update(dt);
         playerVehicle.update(dt);

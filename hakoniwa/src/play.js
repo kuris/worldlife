@@ -45,6 +45,26 @@ export function createGame(view, { onStatus = () => {}, onAutoLight = () => {}, 
     leafMark.value = on ? 0.2 : 1;
   };
   let lightOn = false;                                                    // 'run lighter': see setLight
+  let qualityLevel = 'high';
+  const QUALITY_PRESETS = {
+    low:    { dpr: 1,    shadows: false, post: false, ao: false, bloom: false, msaa: 0 },
+    medium: { dpr: 1.25, shadows: true,  post: true,  ao: false, bloom: true,  msaa: 0 },
+    high:   { dpr: 1.75, shadows: true,  post: true,  ao: true,  bloom: true,  msaa: 2 },
+    ultra:  { dpr: 2,    shadows: true,  post: true,  ao: true,  bloom: true,  msaa: 4 },
+  };
+  function setQuality(level) {
+    const key = QUALITY_PRESETS[level] ? level : 'high';
+    qualityLevel = key;
+    const q = QUALITY_PRESETS[key];
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.dpr));
+    renderer.shadowMap.enabled = q.shadows;
+    renderer.toneMapping = q.post ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+    pipeline.configure({ post: q.post, ao: q.ao, bloom: q.bloom, msaa: q.msaa });
+    resize();
+    world?.setLight?.(key === 'low');
+    canvas.dispatchEvent(new CustomEvent('hakoniwa-quality', { detail: { quality: key } }));
+    return key;
+  }
   const resize = () => { const w = view.clientWidth || 1, h = view.clientHeight || 1; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); pipeline.resize(); };
   applyFinish(); new ResizeObserver(resize).observe(view); resize();
 
@@ -248,6 +268,22 @@ export function createGame(view, { onStatus = () => {}, onAutoLight = () => {}, 
     return Object.keys(actions);
   }
   const turnAvatar = () => { modelTurn += Math.PI; avatar.rotation.y = modelTurn; };
+  function setHeading(rad) {
+    heading = rad;
+    player.rotation.y = rad;
+    const lookDir = new THREE.Vector3(Math.sin(rad), 0, Math.cos(rad));
+    if (cameraMode === 'first') {
+      const eye = new THREE.Vector3(player.position.x, player.position.y + 1.62, player.position.z);
+      camera.position.copy(eye);
+      controls.target.copy(eye).addScaledVector(lookDir, 0.3);
+      controls.update();
+    } else if (cameraMode === 'follow') {
+      const t = new THREE.Vector3(player.position.x, player.position.y + 1.4, player.position.z);
+      controls.target.copy(t);
+      camera.position.copy(t).addScaledVector(lookDir, -wantDistance).add(new THREE.Vector3(0, 2.6, 0));
+      controls.update();
+    }
+  }
 
   // load and place the scene spec's extras.models (GLBs of landmarks and so on)
   async function loadModels(models = []) {
@@ -461,7 +497,7 @@ export function createGame(view, { onStatus = () => {}, onAutoLight = () => {}, 
   function goTo(x, z, up = null) { if (!world || !Number.isFinite(x) || !Number.isFinite(z)) return false; const half = world.scene.size / 2 - 1; x = Math.max(-half, Math.min(half, x)); z = Math.max(-half, Math.min(half, z));
     let at = [x, z]; if (!surface().canWalk(x, z, surface().groundAt(x, z, up), policy)) { const out = surface().nearestFree(x, z, policy); if (out) at = out; }
     player.position.set(at[0], surface().groundAt(at[0], at[1], up), at[1]); velocity = 0; grounded = true; setCamera('follow'); return true; }
-  const api = { renderer, camera, controls, pipeline, player, canvas, setWorld, goTo, setLight(on) { lightOn = !!on; renderer.setPixelRatio(Math.min(window.devicePixelRatio, lightOn ? 1 : 2)); resize(); world?.setLight?.(lightOn); }, setCamera, resetPosition, loadAvatar, turnAvatar, exportGLB, takePhoto, loadModels, startRecording, setFinish, stepFrame, keys, setBackdrop(on) { backdropOn = on; world?.setBackdrop?.(on); }, setOutline(amount) { pipeline.setOutline(amount); }, setReflections(on) { mirror.on = on; }, setBlur(amount) { blur = amount; }, setFov(deg) { baseFov = deg; if (!following) { camera.fov = deg; camera.updateProjectionMatrix(); } }, previewTime(hour) { if (world) renderer.toneMappingExposure = world.previewTime(hour); },
+  const api = { renderer, camera, controls, pipeline, player, canvas, setWorld, goTo, setLight(on) { lightOn = !!on; renderer.setPixelRatio(Math.min(window.devicePixelRatio, lightOn ? 1 : 2)); resize(); world?.setLight?.(lightOn); }, setCamera, setHeading, resetPosition, loadAvatar, turnAvatar, exportGLB, takePhoto, loadModels, startRecording, setFinish, stepFrame, keys, setBackdrop(on) { backdropOn = on; world?.setBackdrop?.(on); }, setOutline(amount) { pipeline.setOutline(amount); }, setReflections(on) { mirror.on = on; }, setBlur(amount) { blur = amount; }, setFov(deg) { baseFov = deg; if (!following) { camera.fov = deg; camera.updateProjectionMatrix(); } }, previewTime(hour) { if (world) renderer.toneMappingExposure = world.previewTime(hour); },
     setPolicy(next) { policy = next; if (world && !surface().canWalk(player.position.x, player.position.z, player.position.y, policy)) { const out = surface().nearestFree(player.position.x, player.position.z, policy); if (out) player.position.set(out[0], surface().groundAt(out[0], out[1], null), out[1]); else resetPosition(); } },
     setMoveInput(mx = 0, mz = 0, run = virtualInput.run) { virtualInput.mx = mx; virtualInput.mz = mz; virtualInput.run = Boolean(run); },
     getMoveInput() { return { ...virtualInput }; },
@@ -484,6 +520,6 @@ export function createGame(view, { onStatus = () => {}, onAutoLight = () => {}, 
     },
     get interiorBounds() { return interiorBounds; },
     jump() { if (grounded && inputEnabled) jumpRequested = true; },
-    gpu, get world() { return world; }, get following() { return following; }, get cameraMode() { return cameraMode; }, get recording() { return recording; }, renderOnce: () => frame(performance.now()) };
+    gpu, get world() { return world; }, get following() { return following; }, get cameraMode() { return cameraMode; }, get recording() { return recording; }, setQuality, getQuality: () => qualityLevel, renderOnce: () => frame(performance.now()) };
   return api;
 }

@@ -284,6 +284,7 @@ export function createPhoneBoothSystem(game, {
     const camPos = game.camera.position.clone();
     const camTarget = game.controls.target.clone();
 
+    let succeeded = false;
     try {
       eraEngine.setEra(toYear);
       // Verify current spot is still walkable after era change
@@ -320,6 +321,7 @@ export function createPhoneBoothSystem(game, {
       arrivalBanner.hidden = false;
       setTimeout(() => { arrivalBanner.hidden = true; }, 3800);
       refreshUI();
+      succeeded = true;
     } catch {
       eraEngine.setEra(fromYear);
       statusEl.textContent = '시대 전환에 실패하여 이전 시대로 복원했습니다.';
@@ -331,6 +333,9 @@ export function createPhoneBoothSystem(game, {
       fade.classList.remove('active');
     }
     warping = false;
+    if (succeeded) {
+      close();
+    }
   }
 
   modal.querySelector('[data-close]').onclick = close;

@@ -1,0 +1,19 @@
+{
+  "perf": {
+    "fps": 55,
+    "avgFrameMs": 18.2,
+    "heapMB": 1877,
+    "pilotStats": {
+      "active": true,
+      "center": [
+        -219.3,
+        -117.6
+      ],
+      "pilotRadius": 165,
+      "floorSignals": 8,
+      "pointLights": 9,
+      "quality": "ultra"
+    }
+  },
+  "errors": []
+}

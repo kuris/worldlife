@@ -46,7 +46,28 @@ export function createEraEngine(game, { onEraChange } = {}) {
     obj.position.y -= box.min.y;
     const wrap = new THREE.Group();
     wrap.add(obj);
+    wrap.userData.footprint = {
+      minX: box.min.x,
+      maxX: box.max.x,
+      minZ: box.min.z,
+      maxZ: box.max.z
+    };
     return wrap;
+  }
+
+  function makeRotatedFootprint(cx, cz, yaw, bounds) {
+    const c = Math.cos(yaw);
+    const s = Math.sin(yaw);
+    const corners = [
+      [bounds.minX, bounds.minZ],
+      [bounds.maxX, bounds.minZ],
+      [bounds.maxX, bounds.maxZ],
+      [bounds.minX, bounds.maxZ]
+    ];
+    return corners.map(([lx, lz]) => [
+      cx + lx * c + lz * s,
+      cz - lx * s + lz * c
+    ]);
   }
 
   function loadEra1900Assets() {
@@ -162,6 +183,9 @@ export function createEraEngine(game, { onEraChange } = {}) {
     eraWalkers = [];
     currentWorld = world;
     syncModernCityVisibility(world);
+    if (currentId !== '1900') {
+      world?.surface?.setBuildingFootprints?.(null);
+    }
     if (!world?.scene || currentId === '2026') return;
 
     const era = ERAS[currentId];
@@ -227,6 +251,14 @@ export function createEraEngine(game, { onEraChange } = {}) {
     }
 
     if (currentId === '1900') {
+      const fallbackFootprints = houseSpots.map(spot => makeRotatedFootprint(
+        spot.cx,
+        spot.cz,
+        spot.yaw,
+        { minX: -spot.w / 2, maxX: spot.w / 2, minZ: -spot.d / 2, maxZ: spot.d / 2 }
+      ));
+      world.surface?.setBuildingFootprints?.(fallbackFootprints);
+
       const segs = [];
       for (const road of world.scene.roads || []) {
         if (road.kind !== 'arterial' && road.kind !== 'street') continue;
@@ -238,14 +270,26 @@ export function createEraEngine(game, { onEraChange } = {}) {
       }
       loadEra1900Assets().then(assets => {
         if (currentId !== '1900' || !signGroup) return;
+        const actualFootprints = [];
         for (const spot of houseSpots) {
-          const house = assets?.houses?.length
-            ? assets.houses[spot.idx % assets.houses.length].clone(true)
+          const template = assets?.houses?.length
+            ? assets.houses[spot.idx % assets.houses.length]
+            : null;
+          const house = template
+            ? template.clone(true)
             : buildChogaHouse(spot.w, spot.d, spot.idx % 4 === 0, materials1900);
           house.position.set(spot.cx, world.surface.heightAt(spot.cx, spot.cz), spot.cz);
           house.rotation.y = spot.yaw;
           signGroup.add(house);
+          const bounds = template?.userData?.footprint || {
+            minX: -spot.w / 2,
+            maxX: spot.w / 2,
+            minZ: -spot.d / 2,
+            maxZ: spot.d / 2
+          };
+          actualFootprints.push(makeRotatedFootprint(spot.cx, spot.cz, spot.yaw, bounds));
         }
+        world.surface?.setBuildingFootprints?.(actualFootprints);
         if (!segs.length) return;
         for (let i = 0; i < Math.min(18, segs.length); i++) {
           const seg = segs[(i * 3) % segs.length];

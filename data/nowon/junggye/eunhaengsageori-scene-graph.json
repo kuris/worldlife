@@ -1,0 +1,158 @@
+{
+  "format": "seoul-life-scene-graph-v1",
+  "area": "서울 노원구 중계동 은행사거리 (Eunhaengsageori Pilot Zone)",
+  "center": {
+    "lat": 37.6506547,
+    "lon": 127.0767397,
+    "localX": -219.3,
+    "localZ": -117.6,
+    "pilotRadiusMeters": 160
+  },
+  "referenceSequence": {
+    "sourceZip": "images (3).zip",
+    "frameCount": 10,
+    "resolution": { "width": 1080, "height": 1920 },
+    "durationSeconds": 2.91,
+    "frames": [
+      { "file": "t0000.00seg.png", "time": 0.00, "yawOffsetDeg": 0, "focus": "NE corner KB bank + NW glass building + yellow crosswalk + red floor signal" },
+      { "file": "t0000.32seg.png", "time": 0.32, "yawOffsetDeg": 12, "focus": "KB bank facade, entrance canopy, passing white compact car, yellow crosswalk" },
+      { "file": "t0000.65seg.png", "time": 0.65, "yawOffsetDeg": 26, "focus": "KB bank right wing, adjacent commercial building, curved red floor LED, pedestrian with black umbrella" },
+      { "file": "t0000.97seg.png", "time": 0.97, "yawOffsetDeg": 40, "focus": "East intersection view, green road sign, red traffic lights, pedestrian with black umbrella" },
+      { "file": "t0001.29seg.png", "time": 1.29, "yawOffsetDeg": 55, "focus": "Pedestrian with black umbrella, manhole cover, yellow tactile paving, SE academy building edge" },
+      { "file": "t0001.62seg.png", "time": 1.62, "yawOffsetDeg": 68, "focus": "SE corner 9F academy building signs, safety fence, parked e-bikes, pedestrian with white umbrella" },
+      { "file": "t0001.94seg.png", "time": 1.94, "yawOffsetDeg": 80, "focus": "Full SE corner facade (해냄수학/최선어학원/대치메이드/예랑통증/의정부부대찌개/PAPA JOHNS/KT), blue LED billboard" },
+      { "file": "t0002.26seg.png", "time": 2.26, "yawOffsetDeg": 86, "focus": "SE corner facade stabilized, tactile paving junction, manhole, parked e-bikes" },
+      { "file": "t0002.59seg.png", "time": 2.59, "yawOffsetDeg": 90, "focus": "SE corner close-up, pedestrian checking phone under white umbrella" },
+      { "file": "t0002.91seg.png", "time": 2.91, "yawOffsetDeg": 92, "focus": "End of pan, SE corner facade + wet sidewalk paving blocks" }
+    ],
+    "estimatedCameraPose": {
+      "corner": "SW_SIDEWALK_CORNER",
+      "localX": -231.5,
+      "localZ": -103.5,
+      "eyeHeightMeters": 1.62,
+      "initialHeadingRad": 0.68,
+      "panDirection": "clockwise",
+      "totalPanDeg": 92
+    }
+  },
+  "staticStructure": {
+    "roads": [
+      {
+        "osmId": 668807296,
+        "name": "중계로 (Junggye-ro)",
+        "class": "tertiary",
+        "estimatedWidthMeters": 16.0,
+        "lanes": 4,
+        "markings": ["yellow_crosswalk", "white_lane_dashes", "stop_line", "direction_arrows"]
+      },
+      {
+        "osmId": 1067908512,
+        "name": "한글비석로 (Hangeulbiseok-ro)",
+        "class": "secondary",
+        "estimatedWidthMeters": 18.0,
+        "lanes": 4,
+        "markings": ["yellow_crosswalk", "white_lane_dashes", "stop_line", "direction_arrows"]
+      }
+    ],
+    "sidewalk": {
+      "pavingPattern": "dark_gray_rectangular_blocks",
+      "curbHeightMeters": 0.16,
+      "tactilePaving": "yellow_ribbed_and_dotted_blocks",
+      "manholeCovers": true,
+      "drainGrates": true,
+      "floorPedestrianSignals": [
+        { "corner": "SW", "lengthMeters": 8.5, "curved": true, "segmented": true, "colors": ["red", "green"] },
+        { "corner": "SE", "lengthMeters": 8.5, "curved": true, "segmented": true, "colors": ["red", "green"] },
+        { "corner": "NE", "lengthMeters": 8.5, "curved": true, "segmented": true, "colors": ["red", "green"] },
+        { "corner": "NW", "lengthMeters": 8.5, "curved": true, "segmented": true, "colors": ["red", "green"] }
+      ]
+    },
+    "buildings": [
+      {
+        "osmId": 475801088,
+        "corner": "NE",
+        "localX": -181,
+        "localZ": -149,
+        "role": "kb_bank_landmark",
+        "observedInPhotos": true,
+        "floors": 3,
+        "estimatedHeightMeters": 14.5,
+        "facade": {
+          "material": "beige_stone_cladding",
+          "pediment": "triangular_gable",
+          "pilasters": true,
+          "groundFloor": "illuminated_glass_lobby_and_canopy",
+          "signage": [{ "text": "KB국민은행", "style": "canopy_fascia_warm", "floor": 1 }]
+        }
+      },
+      {
+        "osmId": 475801082,
+        "corner": "SE",
+        "localX": -189,
+        "localZ": -91,
+        "role": "academy_commercial_tower",
+        "observedInPhotos": true,
+        "floors": 9,
+        "estimatedHeightMeters": 32.0,
+        "facade": {
+          "material": "tile_stone_and_glass",
+          "rooftopEquipment": true,
+          "acOutdoorUnits": true,
+          "groundFloor": "recessed_glass_storefronts",
+          "signage": [
+            { "text": "해냄수학학원", "floor": 7, "bg": "#1e3a5f", "fg": "#ffffff", "emissive": 0.75 },
+            { "text": "최선어학원 934-7094 6F", "floor": 6, "bg": "#182848", "fg": "#ffffff", "accent": "#e63946", "emissive": 0.95 },
+            { "text": "대치메이드학원 중계점", "floor": 5, "bg": "#f4f6f9", "fg": "#1a1a1a", "accent": "#b71c1c", "emissive": 1.05 },
+            { "text": "예랑통증의학과", "floor": 4, "bg": "#2b2518", "fg": "#ffd166", "emissive": 0.65 },
+            { "text": "의정부부대찌개", "floor": 3, "bg": "#240808", "fg": "#ff2a2a", "emissive": 1.25 },
+            { "text": "PAPA JOHNS", "floor": 2, "bg": "#1b3622", "fg": "#ffe0b2", "emissive": 0.8 },
+            { "text": "kt", "floor": 1, "bg": "#ffffff", "fg": "#e60012", "emissive": 1.35 }
+          ],
+          "streetProps": [
+            { "kind": "led_billboard", "text": "2027 러셀중계 윈터스쿨", "color": "#1e6bff" },
+            { "kind": "vertical_pillar_sign", "text": "노원문화예술회관" }
+          ]
+        }
+      },
+      {
+        "osmId": 475801086,
+        "corner": "SW",
+        "localX": -257,
+        "localZ": -87,
+        "role": "commercial_corner_sw",
+        "observedInPhotos": false,
+        "inferredFromMap": true,
+        "floors": 6,
+        "estimatedHeightMeters": 21.0
+      },
+      {
+        "osmId": 1475944459,
+        "corner": "NW_WEST",
+        "localX": -283,
+        "localZ": -99,
+        "role": "modern_glass_commercial",
+        "observedInPhotos": true,
+        "floors": 10,
+        "estimatedHeightMeters": 35.0
+      }
+    ],
+    "props": [
+      "pedestrian_safety_fence",
+      "parked_shared_ebikes",
+      "warm_sodium_streetlamps",
+      "overhead_traffic_signals",
+      "green_road_direction_sign",
+      "street_trees_with_grates"
+    ]
+  },
+  "dynamicEntities": {
+    "pedestrians": [
+      { "role": "crosswalk_waiter", "umbrellaColor": "#16181d", "corner": "SW" },
+      { "role": "phone_checker", "umbrellaColor": "#eef3f8", "corner": "SW" }
+    ],
+    "vehicles": [
+      { "type": "compact_hatchback", "color": "#f2f4f6", "lights": ["headlights", "taillights"] },
+      { "type": "sedan", "color": "#262b33", "lights": ["headlights", "taillights"] }
+    ]
+  }
+}

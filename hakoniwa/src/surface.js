@@ -62,7 +62,9 @@ export function buildSurface(scene, preset, { cell = 0.5, step = 2 } = {}) {
   const ordered = scene.roads.map((r, i) => i).sort((a, b) => ROAD_CODE[scene.roads[a].kind] - ROAD_CODE[scene.roads[b].kind]);
   for (const i of ordered) { const r = scene.roads[i], code = ROAD_CODE[r.kind]; if (r.tram) { strokeLine(grid, r.points, 3, C.FOOTPATH, v => v === 0); continue; } strokeLine(grid, r.points, r.width, code, v => v < code || v === C.SIDEWALK && (code > C.STEPS || code === C.RAIL)); }   // a railway beats the sidewalk of the road beside it (so sidewalk trees do not stand on the track)
   for (let i = 0; i < grid.data.length; i++) if (wet.data[i]) grid.data[i] = C.WATER;
+  const groundData = grid.data.slice();
   for (const b of scene.buildings) fillPolygon(grid, b.rings, C.BUILDING);
+  const modernBuildingData = grid.data.slice();
 
   // 3) Terrain. The elevation grid is refined to a step-metre spacing, then the ground under water is carved
   const n = Math.round(size / step) + 1, orig = new Float32Array(n * n), vx0 = c => c * step - half;
@@ -606,8 +608,20 @@ export function buildSurface(scene, preset, { cell = 0.5, step = 2 } = {}) {
     return null;
   };
 
+  const setBuildingFootprints = (ringsList) => {
+    if (!ringsList) {
+      grid.data.set(modernBuildingData);
+    } else {
+      grid.data.set(groundData);
+      for (const ring of ringsList) {
+        if (ring && ring.length >= 3) fillPolygon(grid, [ring], C.BUILDING);
+      }
+    }
+    for (const k of Object.keys(masks)) delete masks[k];
+  };
+
   const waterAt = (x, z) => sample(sheet, x, z);                        // water level around here (NaN if there is no water)
-  return { size, half, cell, grid, wet, deck, deck2, decks, block, solids, bridges, deckHeight, waterAt, roomy, nearestFree, addPlatform,
+  return { size, half, cell, grid, wet, deck, deck2, decks, block, solids, bridges, deckHeight, waterAt, roomy, nearestFree, addPlatform, setBuildingFootprints,
     terrain: { n, step, heights, original: orig, waterLevel, sheet, wetV },
     heightAt, originalAt, groundAt, canWalk, spawn, classAt: (x, z) => grid.at(x, z), cell, grid, stepOfHeights: step, railAt: (x, z) => railZone.at(x, z) === 1, underViaduct: (x, z) => viaductZone.at(x, z) === 1 };
 }

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 export const TIMES = { morning: 'Morning', day: 'Day', evening: 'Evening', night: 'Night' };
-export const WEATHERS = { clear: 'Clear', after: 'After rain', cloudy: 'Cloudy', rain: 'Rain', snow: 'Snow' };
+export const WEATHERS = { clear: 'Clear', after: 'After rain', cloudy: 'Cloudy', rain: 'Rain', fog: 'Fog', snow: 'Snow' };
 export const SEASONS = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
 
 const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
@@ -20,6 +20,7 @@ const WEATHER_RULES = {
   after: { sun: 0.95, ambient: 1.0, fogScale: 1.25, wet: true, groundDark: 0.12, rainbow: true },      // after rain
   cloudy: { sun: 0.42, ambient: 1.12, fogScale: 1.6, gray: 0.6, clouds: 26 },
   rain: { sun: 0.22, ambient: 0.92, fogScale: 2.6, gray: 0.82, clouds: 30, wet: true, precipitation: 'rain', groundDark: 0.24 },
+  fog: { sun: 0.35, ambient: 0.95, fogScale: 4.8, gray: 0.72, clouds: 22 },
   snow: { sun: 0.45, ambient: 1.08, fogScale: 2.4, gray: 0.7, clouds: 30, precipitation: 'snow', cover: 0.78 },
 };
 // leaf colours (deciduous trees) and grass colour per season

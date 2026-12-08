@@ -137,7 +137,7 @@ function uniformsFor(weather, sunDirection, tint) {
   return {
     topColor: { value: c(s.top) }, horizonColor: { value: c(s.horizon) }, groundColor: { value: c(s.ground) }, cloudColor: { value: c(s.cloud) },
     sunColor: { value: new T.Color().fromArray(s.sun) }, sunDirection: { value: sunDirection.clone().normalize() },
-    cover: { value: tint?.cover ?? CLOUDS.cover[weather] ?? s.cover }, sunPower: { value: s.sunPower }, stars: { value: s.stars }, time: WIND.time, cloudRun: WIND.run, highCloud: { value: CLOUDS.high[weather] ?? 0 },
+    cover: { value: tint?.cover ?? CLOUDS.cover[weather] ?? s.cover }, sunPower: { value: tint?.sunPower ?? s.sunPower }, stars: { value: tint?.stars ?? s.stars }, time: WIND.time, cloudRun: WIND.run, highCloud: { value: CLOUDS.high[weather] ?? 0 },
   };
 }
 

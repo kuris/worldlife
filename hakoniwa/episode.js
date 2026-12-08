@@ -63,7 +63,7 @@ export function connectWalkEpisode(menu,{game,state},raw,route,{onStartTutorial,
   const goal=placeOf(raw,route.destination.lat,route.destination.lon);
   const CAMERA_ORDER=['follow','first','quarter','orbit'];
   const CAMERA_LABELS={follow:'3인칭',first:'1인칭',quarter:'쿼터뷰',orbit:'자유 시점'};
-  const WEATHER_LABELS={clear:'맑음',cloudy:'흐림',rain:'비',snow:'눈'};
+  const WEATHER_LABELS={clear:'맑음',after:'비 갠 뒤',cloudy:'흐림',rain:'비',fog:'안개',snow:'눈'};
   const hud=document.createElement('aside');
   hud.className='seoul-walk-status';
   hud.hidden=true;

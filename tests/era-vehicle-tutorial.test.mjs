@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { stepVehiclePhysics } from '../hakoniwa/vehicle-physics.js';
+import { buildSurface, C } from '../hakoniwa/src/surface.js';
 
 test('era presets 2026, 1988, 1995, 1900 follow seoul-life-era-v1 schema', () => {
   for (const year of ['2026', '1988', '1995', '1900']) {
@@ -33,4 +34,32 @@ test('arcade vehicle physics accelerates, steers only while moving, brakes, and 
   // Handbrake decelerates
   const braked = stepVehiclePhysics(steered, { throttle: 0, steer: 0, brake: true }, 0.2);
   assert.ok(braked.speed < steered.speed);
+});
+
+test('surface.setBuildingFootprints shrinks collision to 1900 house footprints and restores modern buildings', () => {
+  const scene = {
+    size: 60,
+    areas: [],
+    roads: [],
+    water: [],
+    streams: [],
+    bridges: [],
+    buildings: [
+      { rings: [[[-10, -10], [10, -10], [10, 10], [-10, 10]]], height: 12 }
+    ]
+  };
+  const surface = buildSurface(scene, { water: { drop: 0.4, depth: 1.5 } });
+
+  assert.equal(surface.classAt(8, 8), C.BUILDING);
+  assert.equal(surface.canWalk(8, 8, null, 'free'), false);
+
+  surface.setBuildingFootprints([[[-2, -2], [2, -2], [2, 2], [-2, 2]]]);
+  assert.equal(surface.classAt(0, 0), C.BUILDING);
+  assert.equal(surface.canWalk(0, 0, null, 'free'), false);
+  assert.notEqual(surface.classAt(8, 8), C.BUILDING);
+  assert.equal(surface.canWalk(8, 8, null, 'free'), true);
+
+  surface.setBuildingFootprints(null);
+  assert.equal(surface.classAt(8, 8), C.BUILDING);
+  assert.equal(surface.canWalk(8, 8, null, 'free'), false);
 });
