@@ -419,7 +419,7 @@ export function buildGround(scene, preset, surface, options = {}) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(index);
     g.computeVertexNormals();
-    const mesh = new THREE.Mesh(g, addGroundDetail(new THREE.MeshStandardMaterial({ map: texture, roughness: preset.mood.wet ? 0.32 : 0.95, metalness: preset.mood.wet ? 0.12 : 0 }), detail, { clouds: preset.mood.night || preset.mood.precipitation ? 0 : preset.conditions?.weather === 'cloudy' ? 0.1 : 0.22, puddles: preset.mood.wet ? 1 : 0 , near, night: preset.mood.night ? 1 : 0 }));
+    const mesh = new THREE.Mesh(g, addGroundDetail(new THREE.MeshStandardMaterial({ map: texture, roughness: preset.mood.wet ? 0.32 : 0.95, metalness: preset.mood.wet ? 0.12 : 0, envMapIntensity: preset.mood.wet ? (preset.mood.night ? 2.4 : 1.5) : 0.3 }), detail, { clouds: preset.mood.night || preset.mood.precipitation ? 0 : preset.conditions?.weather === 'cloudy' ? 0.1 : 0.22, puddles: preset.mood.wet ? 1 : 0 , near, night: preset.mood.night ? 1 : 0 }));
     mesh.name = `Terrain ${tx}-${ty}`; mesh.receiveShadow = true;
     group.add(mesh);
   }

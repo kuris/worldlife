@@ -1,0 +1,23 @@
+{
+  "perf": {
+    "fps": 60,
+    "avgFrameMs": 16.7,
+    "cityEngine": {
+      "active": true,
+      "arterialFloorSignals": 0,
+      "quality": "high"
+    },
+    "pilot": {
+      "active": true,
+      "center": [
+        -219.3,
+        -117.6
+      ],
+      "pilotRadius": 165,
+      "floorSignals": 8,
+      "pointLights": 8,
+      "quality": "high"
+    }
+  },
+  "errors": []
+}

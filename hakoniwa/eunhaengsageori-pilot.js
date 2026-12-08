@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { fetchPackedGlb } from '../src/packed-glb.js';
 import {
   createAsphaltPBR,
   createSidewalkPaverPBR,
@@ -82,8 +85,27 @@ export function createEunhaengsageoriPilot(game) {
   const wetReflPlanes = [];  // additive wet reflection streaks
   const puddleRipples = { mesh: null, data: [] };
   const pointLights = [];
+  const pedMixers = [];
+  let pedAssetsPromise = null;
   let asphaltMat = null;
   let asphaltMaps = null;
+
+  function loadPilotPedAssets() {
+    if (pedAssetsPromise) return pedAssetsPromise;
+    const loader = new GLTFLoader();
+    const base = `${import.meta.env.BASE_URL}assets/characters/`;
+    const loadGlb = url => fetchPackedGlb(url).then(buf => loader.parseAsync(buf, ''));
+    pedAssetsPromise = Promise.all([
+      loadGlb(`${base}M_Casual_2.glb.gz`),
+      loadGlb(`${base}W_Casual.glb.gz`),
+      loadGlb(`${base}anims/Idle_M.glb.gz`).catch(() => null),
+      loadGlb(`${base}anims/Idle_F.glb.gz`).catch(() => null),
+    ]).then(([mGltf, wGltf, idleM, idleW]) => ({
+      m: { scene: mGltf?.scene, idle: idleM?.animations?.[0] || mGltf?.animations?.[0] || null },
+      w: { scene: wGltf?.scene, idle: idleW?.animations?.[0] || wGltf?.animations?.[0] || null },
+    })).catch(() => null);
+    return pedAssetsPromise;
+  }
 
   function clear() {
     if (root && root.parent) root.parent.remove(root);
@@ -98,6 +120,7 @@ export function createEunhaengsageoriPilot(game) {
     pointLights.length = 0;
     puddleRipples.mesh = null;
     puddleRipples.data = [];
+    pedMixers.length = 0;
     asphaltMat = null;
   }
 
@@ -121,6 +144,8 @@ export function createEunhaengsageoriPilot(game) {
   function build(world) {
     clear();
     if (!world?.scene || !world?.surface) return;
+    const center = world.scene.center || [0, 0];
+    if (Math.hypot(center[0] - 37.6495966, center[1] - 127.07922755) > 0.015) return;
     const { scene, surface, preset } = world;
     const cond = preset.conditions || {};
     const isNight = Boolean(preset.mood?.night);
@@ -174,6 +199,9 @@ export function createEunhaengsageoriPilot(game) {
       roughness: isWet ? 0.92 : 0.98,
       metalness: isWet ? 0.14 : 0.02,
       envMapIntensity: isWet ? (isNight ? 2.2 : 1.35) : 0.25,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     });
 
     const roadGeo = new THREE.PlaneGeometry(86, 86, 40, 40);
@@ -182,7 +210,7 @@ export function createEunhaengsageoriPilot(game) {
     for (let i = 0; i < pos.count; i++) {
       const wx = JX + pos.getX(i);
       const wz = JZ + pos.getZ(i);
-      pos.setY(i, groundY(wx, wz) + 0.08);
+      pos.setY(i, groundY(wx, wz) + 0.012);
     }
     roadGeo.computeVertexNormals();
     const roadMesh = new THREE.Mesh(roadGeo, asphaltMat);
@@ -201,10 +229,11 @@ export function createEunhaengsageoriPilot(game) {
         transparent: opacity < 1,
         opacity,
         polygonOffset: true,
-        polygonOffsetFactor: -2,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3,
       });
       const m = new THREE.Mesh(geo, mat);
-      m.position.set(x, groundY(x, z) + 0.098, z);
+      m.position.set(x, groundY(x, z) + 0.020, z);
       m.rotation.y = rotY;
       m.receiveShadow = true;
       root.add(m);
@@ -292,7 +321,7 @@ export function createEunhaengsageoriPilot(game) {
       for (let i = 0; i < swPos.count; i++) {
         const wx = centerX + swPos.getX(i);
         const wz = centerZ + swPos.getZ(i);
-        swPos.setY(i, groundY(wx, wz) + 0.24);
+        swPos.setY(i, groundY(wx, wz) + 0.16);
       }
       swGeo.computeVertexNormals();
       const mesh = new THREE.Mesh(swGeo, paverMat);
@@ -302,17 +331,17 @@ export function createEunhaengsageoriPilot(game) {
 
       // Yellow tactile paving strips along both crosswalk edges of the corner
       const t1 = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.025, 0.65), tactileMat);
-      t1.position.set(cx + c.sx * 6.5, groundY(cx + c.sx * 6.5, cz + c.sz * 0.9) + 0.255, cz + c.sz * 0.9);
+      t1.position.set(cx + c.sx * 6.5, groundY(cx + c.sx * 6.5, cz + c.sz * 0.9) + 0.172, cz + c.sz * 0.9);
       root.add(t1);
 
       const t2 = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.025, 10.5), tactileMat);
-      t2.position.set(cx + c.sx * 0.9, groundY(cx + c.sx * 0.9, cz + c.sz * 6.5) + 0.255, cz + c.sz * 6.5);
+      t2.position.set(cx + c.sx * 0.9, groundY(cx + c.sx * 0.9, cz + c.sz * 6.5) + 0.172, cz + c.sz * 6.5);
       root.add(t2);
 
       // Circular manhole cover near corner
       const mh = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.025, 18), manholeMat);
       const mx = cx + c.sx * 3.2, mz = cz + c.sz * 3.4;
-      mh.position.set(mx, groundY(mx, mz) + 0.255, mz);
+      mh.position.set(mx, groundY(mx, mz) + 0.172, mz);
       root.add(mh);
 
       // ------------------------------------------------------------
@@ -332,7 +361,7 @@ export function createEunhaengsageoriPilot(game) {
         });
         const segCount = 10;
         const stripGroup = new THREE.Group();
-        stripGroup.position.set(sp.px, groundY(sp.px, sp.pz) + 0.258, sp.pz);
+        stripGroup.position.set(sp.px, groundY(sp.px, sp.pz) + 0.176, sp.pz);
         stripGroup.rotation.y = sp.rotY;
 
         // Dark housing base
@@ -360,7 +389,7 @@ export function createEunhaengsageoriPilot(game) {
           depthWrite: false,
         });
         const glowPlane = new THREE.Mesh(glowGeo, glowMat);
-        glowPlane.position.set(sp.px, groundY(sp.px, sp.pz) + 0.264, sp.pz - c.sz * (sp.axis === 'ns' ? 0.55 : 0));
+        glowPlane.position.set(sp.px, groundY(sp.px, sp.pz) + 0.182, sp.pz - c.sz * (sp.axis === 'ns' ? 0.55 : 0));
         glowPlane.rotation.y = sp.rotY;
         root.add(glowPlane);
         wetReflPlanes.push(glowPlane);
@@ -484,7 +513,7 @@ export function createEunhaengsageoriPilot(game) {
         const streak = new THREE.Mesh(streakGeo, streakMat);
         const midX = (lx + JX) * 0.5;
         const midZ = (lz + JZ) * 0.5;
-        streak.position.set(midX, groundY(midX, midZ) + 0.105, midZ);
+        streak.position.set(midX, groundY(midX, midZ) + 0.025, midZ);
         streak.rotation.y = Math.atan2(JX - lx, JZ - lz);
         root.add(streak);
         wetReflPlanes.push(streak);
@@ -552,12 +581,14 @@ export function createEunhaengsageoriPilot(game) {
       winPanelS.position.set(0, 8.2, bd / 2 + 0.08);
       kbGroup.add(winPanelS);
 
-      // 1F Illuminated Glass Lobby + Canopy Fascia ("KB국민은행")
+      // 1F Illuminated Framed Glass Lobby + Canopy Fascia ("KB국민은행")
+      const lobbyTex = createCommercialWindowsTexture(1, 5, 99);
       const lobbyMat = new THREE.MeshStandardMaterial({
-        color: '#fff6e0',
+        map: lobbyTex.map,
+        emissiveMap: lobbyTex.emissiveMap,
         emissive: '#ffe4ad',
-        emissiveIntensity: lightsOn ? 1.45 : 0.25,
-        roughness: 0.15,
+        emissiveIntensity: lightsOn ? 0.52 : 0.08,
+        roughness: 0.18,
       });
       const lobbyW = new THREE.Mesh(new THREE.PlaneGeometry(14, 3.4), lobbyMat);
       lobbyW.rotation.y = -Math.PI / 2;
@@ -655,10 +686,26 @@ export function createEunhaengsageoriPilot(game) {
         acGroup.add(sn);
       }
 
-      // 1F bright glass storefront light spill
+      // Protruding vertical Korean signs ("약천사", "치과")
+      const vSign1Tex = createKoreanSignTexture({ text: '약 천 사', bg: '#f2f4f7', fg: '#1a1e24', accent: '#1565c0', width: 128, height: 320 });
+      const vSign1 = new THREE.Mesh(
+        new THREE.BoxGeometry(0.45, 2.8, 0.9),
+        new THREE.MeshStandardMaterial({ map: vSign1Tex, emissiveMap: vSign1Tex, emissive: '#ffffff', emissiveIntensity: lightsOn ? 0.65 : 0.1 })
+      );
+      vSign1.position.set(-bw / 2 - 0.55, 13.8, -14.5);
+      acGroup.add(vSign1);
+
+      // 1F framed glass storefront light spill (not blown-out solid white)
+      const gfTex = createCommercialWindowsTexture(1, 6, 77);
       const storeGlow = new THREE.Mesh(
         new THREE.PlaneGeometry(18, 2.8),
-        new THREE.MeshBasicMaterial({ color: '#ffe8c2', transparent: true, opacity: lightsOn ? 0.22 : 0.06 })
+        new THREE.MeshStandardMaterial({
+          map: gfTex.map,
+          emissiveMap: gfTex.emissiveMap,
+          emissive: '#ffe8c2',
+          emissiveIntensity: lightsOn ? 0.45 : 0.05,
+          roughness: 0.2,
+        })
       );
       storeGlow.rotation.y = -Math.PI / 2;
       storeGlow.position.set(-bw / 2 - 0.1, 1.5, -5);
@@ -742,45 +789,51 @@ export function createEunhaengsageoriPilot(game) {
     // ------------------------------------------------------------
     if (isRain) {
       const pedSpecs = [
-        { x: JX - 16.5, z: JZ + 12.2, umbColor: '#15181e', rotY: 0.6 },  // Black umbrella waiting at SW corner
-        { x: JX - 14.8, z: JZ + 16.2, umbColor: '#edf2f7', rotY: -0.9 }, // White umbrella checking phone
-        { x: JX + 12.8, z: JZ + 12.8, umbColor: '#1b2230', rotY: 2.3 },  // SE corner waiter
+        { x: JX - 16.5, z: JZ + 12.2, kind: 'm', umbColor: '#15181e', rotY: 0.6 },
+        { x: JX - 14.8, z: JZ + 16.2, kind: 'w', umbColor: '#edf2f7', rotY: -0.9 },
+        { x: JX + 12.8, z: JZ + 12.8, kind: 'm', umbColor: '#1b2230', rotY: 2.3 },
       ];
-      for (const p of pedSpecs) {
-        const py = groundY(p.x, p.z) + 0.17;
-        const g = new THREE.Group();
-        g.position.set(p.x, py, p.z);
-        g.rotation.y = p.rotY;
+      loadPilotPedAssets().then(assets => {
+        if (!assets || !root) return;
+        for (const p of pedSpecs) {
+          const spec = assets[p.kind] || assets.m;
+          if (!spec?.scene) continue;
+          const clone = SkeletonUtils.clone(spec.scene);
+          clone.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+          const py = groundY(p.x, p.z) + 0.16;
+          const g = new THREE.Group();
+          g.position.set(p.x, py, p.z);
+          g.rotation.y = p.rotY;
+          g.add(clone);
 
-        const coat = new THREE.Mesh(
-          new THREE.CapsuleGeometry(0.22, 0.72, 4, 8),
-          new THREE.MeshStandardMaterial({ color: '#1e222a', roughness: 0.65 })
-        );
-        coat.position.y = 0.88;
-        g.add(coat);
+          const stick = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.015, 0.015, 0.85, 6),
+            new THREE.MeshStandardMaterial({ color: '#22262c', roughness: 0.6 })
+          );
+          stick.position.set(0.22, 1.45, 0.15);
+          g.add(stick);
 
-        const legs = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.14, 0.16, 0.65, 8),
-          new THREE.MeshStandardMaterial({ color: '#14171c', roughness: 0.8 })
-        );
-        legs.position.y = 0.34;
-        g.add(legs);
+          const umb = new THREE.Mesh(
+            new THREE.ConeGeometry(0.62, 0.24, 10, 1, false),
+            new THREE.MeshStandardMaterial({
+              color: p.umbColor,
+              roughness: 0.25,
+              transparent: p.umbColor === '#edf2f7',
+              opacity: p.umbColor === '#edf2f7' ? 0.82 : 1.0,
+              side: THREE.DoubleSide,
+            })
+          );
+          umb.position.set(0.22, 1.88, 0.15);
+          g.add(umb);
 
-        const umb = new THREE.Mesh(
-          new THREE.ConeGeometry(0.68, 0.28, 10, 1, false),
-          new THREE.MeshStandardMaterial({
-            color: p.umbColor,
-            roughness: 0.25,
-            transparent: p.umbColor !== '#15181e',
-            opacity: p.umbColor === '#edf2f7' ? 0.85 : 1.0,
-            side: THREE.DoubleSide,
-          })
-        );
-        umb.position.y = 1.88;
-        g.add(umb);
-
-        root.add(g);
-      }
+          if (spec.idle) {
+            const mixer = new THREE.AnimationMixer(clone);
+            mixer.clipAction(spec.idle).play();
+            pedMixers.push(mixer);
+          }
+          root.add(g);
+        }
+      });
 
       // Raindrop puddle ripples on wet intersection
       const rippleCount = 48;
@@ -799,7 +852,7 @@ export function createEunhaengsageoriPilot(game) {
         const rz = JZ + (Math.random() - 0.5) * 44;
         puddleRipples.data.push({
           x: rx,
-          y: groundY(rx, rz) + 0.055,
+          y: groundY(rx, rz) + 0.018,
           z: rz,
           phase: Math.random(),
           speed: 0.9 + Math.random() * 0.7,
@@ -866,7 +919,14 @@ export function createEunhaengsageoriPilot(game) {
       th.greenMat.emissiveIntensity = carGreen ? 3.0 : 0.15;
     }
 
-    // 2. Animate raindrop puddle ripples
+    // 2. Hide Near life grass inside the paved Eunhaengsageori intersection core
+    const nearLife = lastWorld?.environment?.getObjectByName('Near life');
+    if (nearLife && game?.player) {
+      nearLife.visible = Math.hypot(game.player.position.x - JX, game.player.position.z - JZ) > 36;
+    }
+
+    // 3. Animate raindrop puddle ripples & pedestrian GLB mixers
+    for (const mx of pedMixers) mx.update(dt);
     if (puddleRipples.mesh && puddleRipples.mesh.visible) {
       const { mesh, data } = puddleRipples;
       for (let i = 0; i < data.length; i++) {

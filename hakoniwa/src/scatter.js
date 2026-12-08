@@ -120,10 +120,15 @@ function treeGeometry(spec) {
 
 export function buildTrees(scene, preset, surface, planters = []) {
   const spec = preset.trees, grid = surface.grid, half = scene.size / 2, random = rng(scene.buildings.length * 31 + 5);
+  const nearZebra = (x, z, r = 3.5) => (surface.zebraBands || []).some(([ax, az, bx, bz]) => {
+    const ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / l2));
+    return Math.hypot(x - ax - ex * t, z - az - ez * t) < r;
+  });
   const bySpecies = Object.fromEntries(Object.keys(spec.species).map(k => [k, []]));
   const add = (species, x, z, size = 1, maxSolid = Infinity) => {
     const s = spec.species[species];
-    if (!s || Math.abs(x) > half - 1 || Math.abs(z) > half - 1 || surface.railAt(x, z) || surface.parkAt?.(x, z) || scene.clear?.some(q => Math.hypot(x - q.x, z - q.z) < q.r)) return;   // none beside the railway, on a parking lot, or where a landmark keeps the ground clear
+    if (!s || Math.abs(x) > half - 1 || Math.abs(z) > half - 1 || isRoad(grid.at(x, z)) || surface.railAt(x, z) || surface.parkAt?.(x, z) || nearZebra(x, z, 3.6) || Math.hypot(x + 219.3, z + 117.6) < 26 || scene.clear?.some(q => Math.hypot(x - q.x, z - q.z) < q.r)) return;   // none beside the railway, on a parking lot, or where a landmark keeps the ground clear
     // No tree right on a street corner, whichever rule would plant it: that is where the signal, the stop sign and the mirror stand (a trunk grew
     // through a signal pole), and the corner should be open. A corner is where two roads' edges both pass within two and a half metres.
     if (species !== 'potted' && species !== 'shrub') { let nearRoads = 0; for (const r of scene.roads) { if (r.bridge || r.kind === 'rail') continue;   /* (paths count too: a signalled corner may be where a promenade meets the road) */ const reach = (r.width || 4) / 2 + (r.sidewalk || 0) + 2.5;
@@ -864,13 +869,18 @@ export function buildProps(scene, preset, surface, buildings = {}) {
   for (const p of [...stops, ...mirrors]) solids.as('sign').circle(p.x, p.z, 0.09);
   // guardrails (between sidewalk and carriageway; left open before a junction)
   const rails = [];
+  const nearZebra = (x, z, r = 3.2) => (surface.zebraBands || []).some(([ax, az, bx, bz]) => {
+    const ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / l2));
+    return Math.hypot(x - ax - ex * t, z - az - ez * t) < r;
+  });
   if (P.guardrail) for (const road of scene.roads) {
     if (!P.guardrail.roads.includes(road.kind) || !road.sidewalk) continue;
     for (const [x, z, dx, dz, s] of walkPolyline(road.points, 2, 1)) {
       if (Math.floor(s / 2) % P.guardrail.every === P.guardrail.every - 1) continue;                   // gaps here and there
       for (const side of [-1, 1]) {
         const o = (road.width / 2 + 0.22) * side, px = x - dz * o, pz = z + dx * o;
-        if (!ok(px, pz) || grid.at(px, pz) !== C.SIDEWALK || junctions.near(px, pz, 5) || [-1, 0, 1].some(d => surface.deck.at(px + dx * d, pz + dz * d))) continue;   // (a bridge has its own railing)
+        if (!ok(px, pz) || grid.at(px, pz) !== C.SIDEWALK || junctions.near(px, pz, 5) || nearZebra(px, pz, 3.2) || Math.hypot(px + 219.3, pz + 117.6) < 28 || [-1, 0, 1].some(d => surface.deck.at(px + dx * d, pz + dz * d))) continue;   // (a bridge has its own railing)
         const far = road.width / 2 + (road.sidewalk || 0) + 1.6; if (surface.parkAt?.(x - dz * far * side, z + dx * far * side)) continue;   // leave the way into a parking lot open
         if ([-0.9, 0, 0.9].some(d => surface.solids.hit(px + dx * d, pz + dz * d, null, 0.1))) continue;                                       // a section stops short of a street tree or a pole: it does not run through one
         // a section follows the slope of the road: its height and lean come from the ground at its two ends (level sections stuck out into the air on a hill)

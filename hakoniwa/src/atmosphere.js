@@ -13,7 +13,7 @@ const TIME_RULES = {
   morning: { sunDirection: [0.78, 0.34, 0.22], sunColor: '#ffdcb0', sun: 0.8, ambient: 0.85, skyTop: '#7fb2e4', skyHorizon: '#ffe4c4', fog: '#f1e3d3' },
   day: {},
   evening: { sunDirection: [-0.82, 0.24, 0.2], sunColor: '#ff9d58', sun: 0.8, ambient: 0.68, skyTop: '#465a98', skyHorizon: '#ffb47c', fog: '#e9b79a' },
-  night: { sunDirection: [0.35, 0.72, -0.42], sunColor: '#9fb6ff', sunIntensity: 1.0, ambientIntensity: 1.7, ambientSky: '#8296cc', ambientGround: '#3a4462', skyTop: '#070b1c', skyHorizon: '#1b2646', fog: '#141b30', night: true, clouds: 3, exposure: 1.3 },
+  night: { sunDirection: [0.35, 0.72, -0.42], sunColor: '#6d84c4', sunIntensity: 0.35, ambientIntensity: 0.62, ambientSky: '#243054', ambientGround: '#111520', skyTop: '#03050c', skyHorizon: '#0c1224', fog: '#080c18', night: true, clouds: 3, exposure: 1.15 },
 };
 const WEATHER_RULES = {
   clear: {},
@@ -83,12 +83,12 @@ export function applyConditions(preset, { time = 'day', weather = 'clear', seaso
   // weather
   mood.sunIntensity *= W.sun ?? 1; mood.ambientIntensity *= W.ambient ?? 1; mood.fogDensity *= W.fogScale ?? 1;
   if (W.gray) {
-    const gray = mood.night ? '#1d2233' : time === 'evening' ? '#9a8f95' : '#b9c0c6';
-    mood.skyTop = mix(mood.skyTop, gray, W.gray); mood.skyHorizon = mix(mood.skyHorizon, mood.night ? '#262c40' : '#d5d9dc', W.gray); mood.fog = mix(mood.fog, mood.night ? '#1d2233' : '#cfd4d8', W.gray);
+    const gray = mood.night ? '#0b0f1b' : time === 'evening' ? '#9a8f95' : '#b9c0c6';
+    mood.skyTop = mix(mood.skyTop, gray, W.gray); mood.skyHorizon = mix(mood.skyHorizon, mood.night ? '#111829' : '#d5d9dc', W.gray); mood.fog = mix(mood.fog, mood.night ? '#0a0e19' : '#cfd4d8', W.gray);
     mood.sunColor = mix(mood.sunColor, '#dfe4ea', W.gray * 0.7);
   }
   if (W.clouds && !mood.night) mood.clouds = W.clouds;
-  mood.cloudColor = W.gray ? (mood.night ? '#3a4158' : '#e6e8ea') : mood.night ? '#3a4466' : time === 'evening' ? '#ffd9c0' : '#ffffff';
+  mood.cloudColor = W.gray ? (mood.night ? '#161e30' : '#e6e8ea') : mood.night ? '#1d2740' : time === 'evening' ? '#ffd9c0' : '#ffffff';
   mood.wet = Boolean(W.wet); mood.precipitation = W.precipitation || ''; mood.rainbow = Boolean(W.rainbow) && !mood.night;
   if (W.groundDark) for (const key of Object.keys(p.ground)) p.ground[key] = mix(p.ground[key], '#20262b', W.groundDark);
   if (W.cover) {                                                               // snow cover

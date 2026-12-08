@@ -104,14 +104,15 @@ export function buildNearGrass(surface, preset, { radius = 26, cell = 0.3, capac
     for (let j = j0; j <= j1 && count < capacity; j++) for (let i = i0; i <= i1 && count < capacity; i++) {
       const r1 = h01(i, j), r2 = h01(i + 91, j - 37), r3 = h01(i - 13, j + 57);
       const px = (i + r1) * cell, pz = (j + r2) * cell, d = Math.hypot(px - x, pz - z);
-      if (d > radius || Math.abs(px) > surface.half - 1 || Math.abs(pz) > surface.half - 1) continue;
+      if (d > radius || Math.abs(px) > surface.half - 1 || Math.abs(pz) > surface.half - 1 || Math.hypot(px + 219.3, pz + 117.6) < 38) continue;
       const kind = surface.classAt(px, pz);
       let chance = density[kind], fringe = 0, bank = false;
       if (kind === C.LOT && banks.size && banks.has(Math.round(px) + ',' + Math.round(pz))) { chance = 0.85; bank = true; }
       // nothing grows out of the paving laid round a building
       else if (kind === C.LOT && [[2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4], [5, 0], [-5, 0], [0, 5], [0, -5], [3.5, 3.5], [-3.5, 3.5], [3.5, -3.5], [-3.5, -3.5]].some(([ox, oz]) => surface.classAt(px + ox, pz + oz) === C.BUILDING)) chance = 0;
       // Where grass meets a path, a lot or a kerb, it does not stop at a ruled line: it creeps over the edge, thinner and shorter the further out.
-      if (!green(kind) && kind !== C.BUILDING && kind !== C.WATER && kind !== C.RAIL && kind !== C.SIDEWALK && kind !== C.PLAZA && d < radius * 0.75) {
+      if (isRoad(kind) || kind === C.SIDEWALK || kind === C.PLAZA) { chance = 0; fringe = 0; }
+      else if (!green(kind) && kind !== C.BUILDING && kind !== C.WATER && kind !== C.RAIL && d < radius * 0.75) {
         const near = [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].some(([ox, oz]) => green(surface.classAt(px + ox, pz + oz))), reach = kind === C.FOOTPATH || kind === C.LOT || kind === C.SAND ? 0.9 : 0.55;
         if (near) { chance = 0.6; fringe = 0.62; } else if ([[reach, 0], [-reach, 0], [0, reach], [0, -reach]].some(([ox, oz]) => green(surface.classAt(px + ox, pz + oz)))) { chance = 0.22; fringe = 0.4; } }
       // stones: on footpaths of earth, bare lots and sand; a few at the edge of a lane

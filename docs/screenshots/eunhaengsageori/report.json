@@ -1,8 +1,8 @@
 {
   "perf": {
-    "fps": 55,
-    "avgFrameMs": 18.2,
-    "heapMB": 1877,
+    "fps": 54,
+    "avgFrameMs": 18.4,
+    "heapMB": 2121,
     "pilotStats": {
       "active": true,
       "center": [

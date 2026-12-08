@@ -1,0 +1,85 @@
+{
+  "results": [
+    {
+      "id": "gwanghwamun",
+      "ok": true,
+      "elapsedMs": 13179,
+      "center": [
+        37.5759,
+        126.9768
+      ],
+      "buildings": 168,
+      "roads": 154,
+      "cityStats": {
+        "active": true,
+        "arterialFloorSignals": 0,
+        "quality": "high"
+      }
+    },
+    {
+      "id": "gangnam-station",
+      "ok": true,
+      "elapsedMs": 7568,
+      "center": [
+        37.4979,
+        127.0276
+      ],
+      "buildings": 266,
+      "roads": 117,
+      "cityStats": {
+        "active": true,
+        "arterialFloorSignals": 0,
+        "quality": "high"
+      }
+    },
+    {
+      "id": "haeundae",
+      "ok": true,
+      "elapsedMs": 10198,
+      "center": [
+        35.1587,
+        129.1604
+      ],
+      "buildings": 109,
+      "roads": 47,
+      "cityStats": {
+        "active": true,
+        "arterialFloorSignals": 0,
+        "quality": "high"
+      }
+    },
+    {
+      "id": "jeonju-hanok",
+      "ok": true,
+      "elapsedMs": 8085,
+      "center": [
+        35.8147,
+        127.1526
+      ],
+      "buildings": 606,
+      "roads": 109,
+      "cityStats": {
+        "active": true,
+        "arterialFloorSignals": 0,
+        "quality": "high"
+      }
+    },
+    {
+      "id": "jeju-airport",
+      "ok": true,
+      "elapsedMs": 9308,
+      "center": [
+        33.5066,
+        126.4929
+      ],
+      "buildings": 8,
+      "roads": 111,
+      "cityStats": {
+        "active": true,
+        "arterialFloorSignals": 0,
+        "quality": "high"
+      }
+    }
+  ],
+  "errors": []
+}

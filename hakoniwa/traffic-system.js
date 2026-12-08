@@ -63,7 +63,7 @@ export function createTrafficSystem(game) {
     const tpl = templates[type] || templates.sedan;
     const wrapper = new THREE.Group();
     const model = tpl.scene.clone(true);
-    model.position.y = -tpl.minY;
+    model.position.y = -tpl.minY + 0.05;
     wrapper.add(model);
 
     const w = tpl.size.x * 0.34;

@@ -104,7 +104,7 @@ export async function boot() {
 
   // Choices and labels. Call this again when the language changes.
   const selects = [['preset', [...PRESETS,...(start.extraPresets || [])], 'preset', start.preset || 'japan-city'], ['policy', Object.keys(WALK_POLICIES), 'policy', 'free'], 
-    ['weather', Object.keys(WEATHERS), 'weather', 'clear'], ['season', Object.keys(SEASONS), 'season', 'spring'], ['finish', ['takabounce', 'anime', 'plain'], 'finish', 'takabounce']];
+    ['weather', Object.keys(WEATHERS), 'weather', 'clear'], ['season', Object.keys(SEASONS), 'season', 'winter'], ['finish', ['takabounce', 'anime', 'plain'], 'finish', 'takabounce']];
   function showFacts() {
     if (!state.world) return;
     const s = state.world.stats, scene = state.scene;

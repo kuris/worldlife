@@ -21,6 +21,8 @@ import { createTutorialSystem } from './tutorial.js';
 import { createPhoneBoothSystem } from './phone-booth.js';
 import { createShopInteriorSystem } from './shop-interior.js';
 import { createEunhaengsageoriPilot } from './eunhaengsageori-pilot.js';
+import { createKoreanCityEngine } from './korean-city-engine.js';
+import { installKoreaPlaces } from './korea-places.js';
 import audio from '../data/nowon/junggye/audio.json';
 import lostLetterScenario from '../data/nowon/junggye/scenario-lost-letter.json';
 import eraCallScenario from '../data/nowon/junggye/scenario-1988-call.json';
@@ -49,6 +51,7 @@ try {
       document.getElementById('status').textContent='기본 캐릭터를 불러오지 못해 임시 캐릭터로 시작합니다.';
     }
     const furniture=createStreetFurnitureSystem(game);
+    const cityEngine=createKoreanCityEngine(game);
     const pilot=createEunhaengsageoriPilot(game);
     const traffic=createTrafficSystem(game);
     const pedestrians=createPedestrianSystem(game);
@@ -112,9 +115,11 @@ try {
     });
     installMinimap(game,()=>state.raw===raw?route:null,()=>beacon.getTarget(),()=>shopInterior.getOutdoorPosition());
     globalThis.hakoniwa.audio=audioController;
+    globalThis.hakoniwa.cityEngine=cityEngine;
     globalThis.hakoniwa.pilot=pilot;
     globalThis.hakoniwa.setQuality=level=>{
       const q=game.setQuality(level);
+      cityEngine.setQuality(q);
       pilot.setQuality(q);
       const qEl=document.getElementById('quality');
       if(qEl) qEl.value=q;
@@ -122,7 +127,9 @@ try {
     };
     const qualityEl=document.getElementById('quality');
     if(qualityEl) qualityEl.onchange=()=>globalThis.hakoniwa.setQuality(qualityEl.value);
-    globalThis.hakoniwa.phase2={pedestrians,traffic,furniture,pilot,mystery,interactions,characterManager,beacon,eraEngine,playerVehicle,tutorial,phoneBooth,shopInterior};
+    const koreaPlaces=installKoreaPlaces({game,state,localRaw:raw,eraEngine,setQuality:globalThis.hakoniwa.setQuality});
+    globalThis.hakoniwa.koreaPlaces=koreaPlaces;
+    globalThis.hakoniwa.phase2={pedestrians,traffic,furniture,cityEngine,pilot,koreaPlaces,mystery,interactions,characterManager,beacon,eraEngine,playerVehicle,tutorial,phoneBooth,shopInterior};
     let lastTick=performance.now();
     function tickPhase2(now) {
       const dt=Math.min(0.05,Math.max(0,(now-lastTick)/1000));
@@ -132,6 +139,7 @@ try {
         phoneBooth.update();
         shopInterior.update(dt);
         furniture.update();
+        cityEngine.update(dt);
         pilot.update(dt);
         traffic.update(dt);
         pedestrians.update(dt);
@@ -181,6 +189,13 @@ try {
     }
     if(qualityParam) {
       setTimeout(()=>globalThis.hakoniwa.setQuality?.(qualityParam),150);
+    }
+    const placeParam=options.get('place');
+    if(placeParam && placeParam!=='eunhaengsageori' && globalThis.hakoniwa.koreaPlaces) {
+      const targetPlace=globalThis.hakoniwa.koreaPlaces.getById(placeParam);
+      if(targetPlace) {
+        setTimeout(()=>globalThis.hakoniwa.koreaPlaces.goToPlace(targetPlace,{applyRecommended:!timeParam && !weatherParam}),300);
+      }
     }
     connectWalkEpisode(menu,globalThis.hakoniwa,raw,route,{
       onStartTutorial:()=>globalThis.hakoniwa.phase2?.tutorial.start(true),

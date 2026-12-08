@@ -80,7 +80,7 @@ export function createPlayerVehicleSystem(game, { goalProvider, obstaclesProvide
 
     const group = new THREE.Group();
     const model = tpl.scene.clone(true);
-    model.position.y = -tpl.minY;
+    model.position.y = -tpl.minY + 0.05;
     group.add(model);
 
     const w = tpl.size.x * 0.34, halfLen = tpl.size.z * 0.5;

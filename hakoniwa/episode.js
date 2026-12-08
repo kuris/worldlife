@@ -170,8 +170,7 @@ export function connectWalkEpisode(menu,{game,state},raw,route,{onStartTutorial,
     if(distance<=12) arrived=true;
     if(Math.hypot(x-start[0],z-start[1])<=3) arrived=false;
     if(!isMysteryActive?.() && !isTutorialActive?.()) {
-      if(arrived) beacon?.hide();
-      else beacon?.setTarget(goal[0],goal[1]);
+      beacon?.hide();
     }
     hint.textContent=arrived?'은행사거리 도착 · 계속 산책할 수 있습니다.':`은행사거리까지 직선거리 ${Math.round(distance)}m`;
     const timeText=document.getElementById('time-label')?.textContent??'15:00';

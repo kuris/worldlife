@@ -49,7 +49,7 @@ export function createJunggyeRaw(route, map, land, {includeSupplement=true}={}) 
       if(tags.oneway==='-1') points.reverse();
       for(const part of clipLineRect(points,...bounds)) raw.roads.push({
         points:part,class:roadClass,subclass:tags.highway,layer:Number(tags.layer)||0,osmId:way.id,
-        brunnel,oneway,service:tags.service||'',surface:tags.surface||''
+        name:tags['name:ko']||tags.name||'',brunnel,oneway,service:tags.service||'',surface:tags.surface||''
       });
       if(nodes && !brunnel && !Number(tags.layer) && !['path','track'].includes(roadClass)) {
         for(const [i,id] of nodes.entries()) {
