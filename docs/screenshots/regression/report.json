@@ -1,0 +1,24 @@
+{
+  "vehicleAudit": {
+    "found": true,
+    "total": 60,
+    "colored": 60,
+    "withWheels": 60,
+    "unculled": 0
+  },
+  "regionResults": [
+    {
+      "id": "myeongdong",
+      "ok": true
+    },
+    {
+      "id": "incheon-chinatown",
+      "ok": true
+    },
+    {
+      "id": "jeju-airport",
+      "ok": true
+    }
+  ],
+  "errors": []
+}

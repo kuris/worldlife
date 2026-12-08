@@ -56,6 +56,7 @@ export function createTrafficSystem(game) {
       if (!obj.isMesh || !obj.material) return;
       obj.castShadow = true;
       obj.receiveShadow = true;
+      obj.frustumCulled = false;
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       const nextMats = mats.map(m => {
         const name = (m.name || '').toLowerCase();
@@ -78,10 +79,37 @@ export function createTrafficSystem(game) {
           cloned.roughness = 0.34;
           cloned.metalness = 0.15;
         }
+        cloned.needsUpdate = true;
         return cloned;
       });
       obj.material = Array.isArray(obj.material) ? nextMats : nextMats[0];
     });
+  }
+
+  const tireMat = new THREE.MeshStandardMaterial({ color: '#181b20', roughness: 0.82 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: '#b4bcc6', roughness: 0.3, metalness: 0.65 });
+
+  function attachWheels(wrapper, type, size) {
+    const r = type === 'bus' ? 0.42 : 0.33;
+    const w = type === 'bus' ? 0.26 : 0.20;
+    const trackX = Math.max(0.62, size.x * 0.43);
+    const frontZ = size.z * 0.31;
+    const rearZ = -size.z * 0.31;
+    const tireGeo = new THREE.CylinderGeometry(r, r, w, 14);
+    tireGeo.rotateZ(Math.PI / 2);
+    const rimGeo = new THREE.CylinderGeometry(r * 0.58, r * 0.58, w + 0.02, 12);
+    rimGeo.rotateZ(Math.PI / 2);
+    for (const wx of [-trackX, trackX]) {
+      for (const wz of [frontZ, rearZ]) {
+        const tire = new THREE.Mesh(tireGeo, tireMat);
+        tire.position.set(wx, r, wz);
+        tire.frustumCulled = false;
+        const rim = new THREE.Mesh(rimGeo, rimMat);
+        rim.position.set(wx, r, wz);
+        rim.frustumCulled = false;
+        wrapper.add(tire, rim);
+      }
+    }
   }
 
   async function loadTemplates() {
@@ -104,8 +132,10 @@ export function createTrafficSystem(game) {
     const wrapper = new THREE.Group();
     const model = tpl.scene.clone(true);
     applyVehicleMaterials(model, type, seed);
-    model.position.y = -tpl.minY + 0.05;
+    // Vehicle GLBs have chassis minY at ~0.33-0.35m (wheel clearance); keep y=0 as tire contact plane
+    model.position.y = tpl.minY > 0.18 ? 0.02 : -tpl.minY + 0.02;
     wrapper.add(model);
+    attachWheels(wrapper, type, tpl.size);
 
     const w = tpl.size.x * 0.34;
     const halfLen = tpl.size.z * 0.5;
@@ -152,8 +182,16 @@ export function createTrafficSystem(game) {
         if (cand === seg || cand === seg.reverse) continue;
         const dist = Math.hypot(cand.sx - seg.ex, cand.sz - seg.ez);
         const dot = seg.dx * cand.dx + seg.dz * cand.dz;
-        if (dist < 10 && dot > 0.25) {
+        if (dist < 11 && dot > 0.2) {
           seg.next.push(cand);
+        }
+      }
+      if (!seg.next.length) {
+        for (const cand of segments) {
+          if (cand === seg || cand === seg.reverse) continue;
+          const dist = Math.hypot(cand.sx - seg.ex, cand.sz - seg.ez);
+          const dot = seg.dx * cand.dx + seg.dz * cand.dz;
+          if (dist < 12 && dot > -0.25) seg.next.push(cand);
         }
       }
     }
@@ -301,7 +339,7 @@ export function createTrafficSystem(game) {
 
       const nx = v.seg.sx + (v.seg.ex - v.seg.sx) * v.t;
       const nz = v.seg.sz + (v.seg.ez - v.seg.sz) * v.t;
-      v.mesh.position.set(nx, world.surface.heightAt(nx, nz), nz);
+      v.mesh.position.set(nx, world.surface.heightAt(nx, nz) + 0.015, nz);
       const targetYaw = Math.atan2(-v.seg.dx, -v.seg.dz);
       let diff = targetYaw - v.mesh.rotation.y;
       while (diff > Math.PI) diff -= Math.PI * 2;

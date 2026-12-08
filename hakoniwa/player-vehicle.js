@@ -55,15 +55,25 @@ export function createPlayerVehicleSystem(game, { goalProvider, obstaclesProvide
     <div class="seoul-vehicle-controls">[W/S] 가속·후진 · [A/D] 조향 · [Space] 브레이크 · [V] 시점 · [R] 복구 · [E] 하차</div>`;
   document.body.append(hud);
 
+  const PLAYER_PAINT = {
+    sedan: '#2a3340', hatchback: '#2d4b73', crossover: '#3b4a3f',
+    suv: '#1b1f26', taxi: '#eb6819', van: '#dce1e8', bus: '#1b4f9c'
+  };
+  const pvTireMat = new THREE.MeshStandardMaterial({ color: '#181b20', roughness: 0.82 });
+  const pvRimMat = new THREE.MeshStandardMaterial({ color: '#b4bcc6', roughness: 0.3, metalness: 0.65 });
+
   async function loadModel(type) {
     const spec = VEHICLE_MODELS[type] || VEHICLE_MODELS.sedan;
-    if (cache.has(spec.file)) return cache.get(spec.file);
+    const key = `${type}:${spec.file}`;
+    if (cache.has(key)) return cache.get(key);
     const { scene } = await loader.loadAsync(`${import.meta.env.BASE_URL}assets/vehicles/${spec.file}`);
+    const paintHex = PLAYER_PAINT[type] || '#2a3340';
     scene.traverse(o => {
       if (!o.isMesh) return;
       o.castShadow = true;
       o.receiveShadow = true;
-      if (type === 'bus' && o.material) {
+      o.frustumCulled = false;
+      if (o.material) {
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         const next = mats.map(m => {
           const n = (m.name || '').toLowerCase();
@@ -72,7 +82,8 @@ export function createPlayerVehicleSystem(game, { goalProvider, obstaclesProvide
           else if (n.includes('black')) { c.color.set('#1a1d22'); c.roughness = 0.78; }
           else if (n.includes('white')) { c.color.set('#edf1f5'); c.roughness = 0.42; }
           else if (n.includes('roof')) { c.color.set('#d4dae2'); c.roughness = 0.5; }
-          else if (n.includes('paint')) { c.color.set('#1b4f9c'); c.roughness = 0.34; c.metalness = 0.15; }
+          else if (n.includes('paint') || type === 'bus') { c.color.set(paintHex); c.roughness = 0.34; c.metalness = 0.15; }
+          c.needsUpdate = true;
           return c;
         });
         o.material = Array.isArray(o.material) ? next : next[0];
@@ -80,7 +91,7 @@ export function createPlayerVehicleSystem(game, { goalProvider, obstaclesProvide
     });
     const box = new THREE.Box3().setFromObject(scene);
     const tpl = { scene, minY: box.min.y, size: box.getSize(new THREE.Vector3()) };
-    cache.set(spec.file, tpl);
+    cache.set(key, tpl);
     return tpl;
   }
 
@@ -98,8 +109,26 @@ export function createPlayerVehicleSystem(game, { goalProvider, obstaclesProvide
 
     const group = new THREE.Group();
     const model = tpl.scene.clone(true);
-    model.position.y = -tpl.minY + 0.05;
+    model.position.y = tpl.minY > 0.18 ? 0.02 : -tpl.minY + 0.02;
     group.add(model);
+    const r = type === 'bus' ? 0.42 : 0.33;
+    const wWheel = type === 'bus' ? 0.26 : 0.20;
+    const trackX = Math.max(0.62, tpl.size.x * 0.43);
+    const tireGeo = new THREE.CylinderGeometry(r, r, wWheel, 14);
+    tireGeo.rotateZ(Math.PI / 2);
+    const rimGeo = new THREE.CylinderGeometry(r * 0.58, r * 0.58, wWheel + 0.02, 12);
+    rimGeo.rotateZ(Math.PI / 2);
+    for (const wx of [-trackX, trackX]) {
+      for (const wz of [tpl.size.z * 0.31, -tpl.size.z * 0.31]) {
+        const tire = new THREE.Mesh(tireGeo, pvTireMat);
+        tire.position.set(wx, r, wz);
+        tire.frustumCulled = false;
+        const rim = new THREE.Mesh(rimGeo, pvRimMat);
+        rim.position.set(wx, r, wz);
+        rim.frustumCulled = false;
+        group.add(tire, rim);
+      }
+    }
 
     const w = tpl.size.x * 0.34, halfLen = tpl.size.z * 0.5;
     const lightGeo = new THREE.BoxGeometry(0.24, 0.1, 0.05);
