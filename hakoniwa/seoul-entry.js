@@ -150,6 +150,37 @@ try {
     const {game,state}=globalThis.hakoniwa;
     const start=placeOf(raw,route.start.lat,route.start.lon);
     game.goTo(...start);
+    const timeParam=options.get('time');
+    const weatherParam=options.get('weather');
+    const seasonParam=options.get('season');
+    const eraParam=options.get('era');
+    const qualityParam=options.get('quality');
+    const spotParam=options.get('spot');
+    const TIME_MAP={morning:'7.5',day:'12',evening:'17.6',night:'21'};
+    if(eraParam && globalThis.hakoniwa.phase2?.eraEngine) {
+      globalThis.hakoniwa.phase2.eraEngine.setEra(eraParam);
+    }
+    if(spotParam==='eunhaengsageori' || spotParam==='goal') {
+      game.goTo(-233.5,-101.5);
+      globalThis.hakoniwa.phase2?.beacon?.hide?.();
+      game.setHeading?.(Math.atan2(50.5,-48.5));
+    }
+    if(timeParam || weatherParam || seasonParam) {
+      const tEl=document.getElementById('time');
+      const wEl=document.getElementById('weather');
+      const sEl=document.getElementById('season');
+      if(timeParam && tEl) {
+        tEl.value=TIME_MAP[timeParam]??timeParam;
+        tEl.dispatchEvent(new Event('input'));
+      }
+      if(weatherParam && wEl) wEl.value=weatherParam;
+      if(seasonParam && sEl) sEl.value=seasonParam;
+      const trigger=wEl || sEl || tEl;
+      trigger?.dispatchEvent(new Event('change'));
+    }
+    if(qualityParam) {
+      setTimeout(()=>globalThis.hakoniwa.setQuality?.(qualityParam),150);
+    }
     connectWalkEpisode(menu,globalThis.hakoniwa,raw,route,{
       onStartTutorial:()=>globalThis.hakoniwa.phase2?.tutorial.start(true),
       onStartMystery:()=>globalThis.hakoniwa.phase2?.mystery.start(lostLetterScenario),
