@@ -148,22 +148,23 @@ try {
   }
   if(raw && globalThis.hakoniwa.state.world) {
     const {game,state}=globalThis.hakoniwa;
-    const start=placeOf(raw,route.start.lat,route.start.lon);
-    game.goTo(...start);
+    const jinroStart=placeOf(raw,route.start.lat,route.start.lon);
+    const eunhaengStart=[-233.5,-101.5];
+    const spotParam=options.get('spot');
+    const initialPos=spotParam==='jinro'?jinroStart:eunhaengStart;
+    game.goTo(...initialPos);
+    if(spotParam!=='jinro') {
+      globalThis.hakoniwa.phase2?.beacon?.hide?.();
+      game.setHeading?.(Math.atan2(50.5,-48.5));
+    }
     const timeParam=options.get('time');
     const weatherParam=options.get('weather');
     const seasonParam=options.get('season');
     const eraParam=options.get('era');
     const qualityParam=options.get('quality');
-    const spotParam=options.get('spot');
     const TIME_MAP={morning:'7.5',day:'12',evening:'17.6',night:'21'};
     if(eraParam && globalThis.hakoniwa.phase2?.eraEngine) {
       globalThis.hakoniwa.phase2.eraEngine.setEra(eraParam);
-    }
-    if(spotParam==='eunhaengsageori' || spotParam==='goal') {
-      game.goTo(-233.5,-101.5);
-      globalThis.hakoniwa.phase2?.beacon?.hide?.();
-      game.setHeading?.(Math.atan2(50.5,-48.5));
     }
     if(timeParam || weatherParam || seasonParam) {
       const tEl=document.getElementById('time');
@@ -194,7 +195,7 @@ try {
     const upstreamReset=reset.onclick;
     reset.onclick=event=>{
       if(state.raw!==raw) return upstreamReset.call(reset,event);
-      game.goTo(...start);
+      game.goTo(...initialPos);
       game.canvas.focus();
     };
   }

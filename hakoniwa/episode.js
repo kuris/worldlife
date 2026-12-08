@@ -103,7 +103,7 @@ export function connectWalkEpisode(menu,{game,state},raw,route,{onStartTutorial,
   if(menu) {
     menu.classList.remove('is-loading');
     menu._stopLoadTips?.();
-    menu.querySelector('[data-load]').textContent='진로대림아파트 앞에서 출발합니다.';
+    menu.querySelector('[data-load]').textContent='은행사거리에서 출발합니다.';
     for(const item of menu.querySelectorAll('button')) item.disabled=false;
     const eraSelect=menu.querySelector('[data-start-era]');
     const filterCheck=menu.querySelector('[data-start-filter]');
@@ -117,16 +117,20 @@ export function connectWalkEpisode(menu,{game,state},raw,route,{onStartTutorial,
       filterCheck.onchange=()=>eraEngine.setFilterEnabled(filterCheck.checked);
     }
     menu.querySelector('[data-start-walk]').onclick=()=>{
-      game.goTo(...start);
-      arrived=false;
+      game.goTo(-233.5,-101.5);
+      game.setHeading?.(Math.atan2(50.5,-48.5));
+      arrived=true;
+      beacon?.hide();
       close();
       document.getElementById('panel').classList.add('closed');
       onStartTutorial?.();
       game.canvas.focus();
     };
     menu.querySelector('[data-open=free]').onclick=()=>{
-      game.goTo(...start);
-      arrived=false;
+      game.goTo(-233.5,-101.5);
+      game.setHeading?.(Math.atan2(50.5,-48.5));
+      arrived=true;
+      beacon?.hide();
       close();
       document.getElementById('panel').classList.add('closed');
       game.canvas.focus();
