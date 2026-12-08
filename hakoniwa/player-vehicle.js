@@ -59,7 +59,25 @@ export function createPlayerVehicleSystem(game, { goalProvider, obstaclesProvide
     const spec = VEHICLE_MODELS[type] || VEHICLE_MODELS.sedan;
     if (cache.has(spec.file)) return cache.get(spec.file);
     const { scene } = await loader.loadAsync(`${import.meta.env.BASE_URL}assets/vehicles/${spec.file}`);
-    scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    scene.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      o.receiveShadow = true;
+      if (type === 'bus' && o.material) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        const next = mats.map(m => {
+          const n = (m.name || '').toLowerCase();
+          const c = m.clone();
+          if (n.includes('glass')) { c.color.set('#182433'); c.roughness = 0.14; c.metalness = 0.2; }
+          else if (n.includes('black')) { c.color.set('#1a1d22'); c.roughness = 0.78; }
+          else if (n.includes('white')) { c.color.set('#edf1f5'); c.roughness = 0.42; }
+          else if (n.includes('roof')) { c.color.set('#d4dae2'); c.roughness = 0.5; }
+          else if (n.includes('paint')) { c.color.set('#1b4f9c'); c.roughness = 0.34; c.metalness = 0.15; }
+          return c;
+        });
+        o.material = Array.isArray(o.material) ? next : next[0];
+      }
+    });
     const box = new THREE.Box3().setFromObject(scene);
     const tpl = { scene, minY: box.min.y, size: box.getSize(new THREE.Vector3()) };
     cache.set(spec.file, tpl);

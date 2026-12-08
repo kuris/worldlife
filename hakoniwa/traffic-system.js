@@ -39,6 +39,51 @@ export function createTrafficSystem(game) {
   const headMat = new THREE.MeshStandardMaterial({ color: '#fff4cf', emissive: '#ffe79e', emissiveIntensity: 0.1 });
   const tailMat = new THREE.MeshStandardMaterial({ color: '#a81c1c', emissive: '#ff2b2b', emissiveIntensity: 0.1 });
 
+  const VEHICLE_PALETTE = {
+    sedan: ['#2a3340', '#d8dde4', '#1c2026', '#4a5564', '#6b2026'],
+    hatchback: ['#e5e9ef', '#2d4b73', '#3c424b', '#8c332b'],
+    crossover: ['#28303a', '#cfd5dc', '#3b4a3f', '#545b66'],
+    suv: ['#1b1f26', '#3a4048', '#d5dae0', '#2b3e52'],
+    taxi: ['#eb6819'],
+    van: ['#dce1e8', '#333b47', '#264366'],
+    bus: ['#1b4f9c', '#2e7d32'],
+  };
+
+  function applyVehicleMaterials(scene, type, seed = 0) {
+    const palette = VEHICLE_PALETTE[type] || ['#3a424d'];
+    const paintHex = palette[Math.abs(seed) % palette.length];
+    scene.traverse(obj => {
+      if (!obj.isMesh || !obj.material) return;
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      const nextMats = mats.map(m => {
+        const name = (m.name || '').toLowerCase();
+        const cloned = m.clone();
+        if (name.includes('glass') || name.includes('window')) {
+          cloned.color.set('#182433');
+          cloned.roughness = 0.14;
+          cloned.metalness = 0.2;
+        } else if (name.includes('black') || name.includes('tire') || name.includes('wheel')) {
+          cloned.color.set('#1a1d22');
+          cloned.roughness = 0.78;
+        } else if (name.includes('white')) {
+          cloned.color.set('#edf1f5');
+          cloned.roughness = 0.42;
+        } else if (name.includes('roof')) {
+          cloned.color.set('#d4dae2');
+          cloned.roughness = 0.5;
+        } else if (name.includes('paint') || type === 'bus') {
+          cloned.color.set(paintHex);
+          cloned.roughness = 0.34;
+          cloned.metalness = 0.15;
+        }
+        return cloned;
+      });
+      obj.material = Array.isArray(obj.material) ? nextMats : nextMats[0];
+    });
+  }
+
   async function loadTemplates() {
     if (templatesPromise) return templatesPromise;
     const loader = new GLTFLoader();
@@ -46,12 +91,7 @@ export function createTrafficSystem(game) {
     templatesPromise = Promise.all(
       Object.entries(VEHICLE_TYPES).map(async ([type, spec]) => {
         const { scene } = await loader.loadAsync(`${base}${spec.file}`);
-        scene.traverse(obj => {
-          if (obj.isMesh) {
-            obj.castShadow = true;
-            obj.receiveShadow = true;
-          }
-        });
+        applyVehicleMaterials(scene, type, 0);
         const box = new THREE.Box3().setFromObject(scene);
         return [type, { scene, minY: box.min.y, size: box.getSize(new THREE.Vector3()) }];
       })
@@ -59,10 +99,11 @@ export function createTrafficSystem(game) {
     return templatesPromise;
   }
 
-  function cloneVehicle(templates, type) {
+  function cloneVehicle(templates, type, seed = 0) {
     const tpl = templates[type] || templates.sedan;
     const wrapper = new THREE.Group();
     const model = tpl.scene.clone(true);
+    applyVehicleMaterials(model, type, seed);
     model.position.y = -tpl.minY + 0.05;
     wrapper.add(model);
 
@@ -95,7 +136,24 @@ export function createTrafficSystem(game) {
           const rx = -tdz * laneOffset, rz = tdx * laneOffset;
           const sx = (dir > 0 ? ax : bx) + rx, sz = (dir > 0 ? az : bz) + rz;
           const ex = (dir > 0 ? bx : ax) + rx, ez = (dir > 0 ? bz : az) + rz;
-          segments.push({ kind: road.kind, sx, sz, ex, ez, dx: tdx, dz: tdz, len });
+          segments.push({ kind: road.kind, sx, sz, ex, ez, dx: tdx, dz: tdz, len, next: [], reverse: null });
+        }
+      }
+    }
+    // Link opposite lanes for dead-end U-turns and link connected forward segments
+    for (let i = 0; i < segments.length; i += 2) {
+      if (segments[i + 1]) {
+        segments[i].reverse = segments[i + 1];
+        segments[i + 1].reverse = segments[i];
+      }
+    }
+    for (const seg of segments) {
+      for (const cand of segments) {
+        if (cand === seg || cand === seg.reverse) continue;
+        const dist = Math.hypot(cand.sx - seg.ex, cand.sz - seg.ez);
+        const dot = seg.dx * cand.dx + seg.dz * cand.dz;
+        if (dist < 10 && dot > 0.25) {
+          seg.next.push(cand);
         }
       }
     }
@@ -128,7 +186,7 @@ export function createTrafficSystem(game) {
       const pool = seg.kind === 'arterial' ? arterialTypes : streetTypes;
       const type = pool[Math.floor(rng() * pool.length)];
       const spec = VEHICLE_TYPES[type];
-      const mesh = cloneVehicle(templates, type);
+      const mesh = cloneVehicle(templates, type, i);
       const t = rng();
       const x = seg.sx + (seg.ex - seg.sx) * t;
       const z = seg.sz + (seg.ez - seg.sz) * t;
@@ -156,7 +214,7 @@ export function createTrafficSystem(game) {
         const pz = (az + bz) * 0.5 + dx * 3.1;
         if (world.surface.classAt(px, pz) === C.BUILDING) continue;
         const type = streetTypes[Math.floor(rng() * streetTypes.length)];
-        const mesh = cloneVehicle(templates, type);
+        const mesh = cloneVehicle(templates, type, parkedCount);
         const py = world.surface.heightAt(px, pz);
         const pHeading = Math.atan2(-dx, -dz);
         mesh.position.set(px, py, pz);
@@ -227,11 +285,28 @@ export function createTrafficSystem(game) {
 
       v.currentSpeed += (targetSpeed - v.currentSpeed) * Math.min(1, dt * 4);
       v.t += (v.currentSpeed * dt) / v.seg.len;
-      if (v.t >= 1) v.t -= 1;
+      if (v.t >= 1) {
+        const overflow = (v.t - 1) * v.seg.len;
+        if (v.seg.next && v.seg.next.length > 0) {
+          const nextSeg = v.seg.next[(i + Math.floor(v.seg.len)) % v.seg.next.length];
+          v.seg = nextSeg;
+          v.t = Math.min(0.95, overflow / nextSeg.len);
+        } else if (v.seg.reverse) {
+          v.seg = v.seg.reverse;
+          v.t = Math.min(0.95, overflow / v.seg.len);
+        } else {
+          v.t -= 1;
+        }
+      }
 
       const nx = v.seg.sx + (v.seg.ex - v.seg.sx) * v.t;
       const nz = v.seg.sz + (v.seg.ez - v.seg.sz) * v.t;
       v.mesh.position.set(nx, world.surface.heightAt(nx, nz), nz);
+      const targetYaw = Math.atan2(-v.seg.dx, -v.seg.dz);
+      let diff = targetYaw - v.mesh.rotation.y;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      v.mesh.rotation.y += diff * Math.min(1, dt * 8);
     }
   }
 
